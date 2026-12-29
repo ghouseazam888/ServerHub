@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
-import ReportButton from "../reports/ReportButton";
 import OwnMessageActions from "../messages/OwnMessageActions";
 
 import {
@@ -404,13 +403,6 @@ const ChannelChat = ({
                                             )}
 
                                         </div>
-
-                                        {!isOwnMessage && (
-                                            <ReportButton
-                                                targetType="message"
-                                                targetId={message._id}
-                                            />
-                                        )}
 
                                     </div>
 

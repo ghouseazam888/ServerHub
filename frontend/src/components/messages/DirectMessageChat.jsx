@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
-import ReportButton from "../reports/ReportButton";
 import UserPresence from "../presence/UserPresence";
 import OwnMessageActions from "./OwnMessageActions";
 
@@ -623,13 +622,6 @@ const DirectMessageChat = ({
                                             )}
 
                                         </div>
-
-                                        {!isOwnMessage && (
-                                            <ReportButton
-                                                targetType="message"
-                                                targetId={message._id}
-                                            />
-                                        )}
 
                                     </div>
 
