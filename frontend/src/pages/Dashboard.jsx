@@ -24,7 +24,6 @@ import UserSettings from "../components/settings/UserSettings";
 import DirectMessagesPanel from "../components/messages/DirectMessagesPanel";
 import ServerMembers from "../components/members/ServerMembers";
 import UserProfile from "../components/profile/UserProfile";
-import SystemAdministrator from "../components/admin/SystemAdministrator";
 
 import socket from "../socket/socket";
 
@@ -338,17 +337,6 @@ const Dashboard = () => {
 
     // MAIN CONTENT
     const renderContent = () => {
-
-        if (activeMenu === "System Administrator") {
-            return user?.isSystemAdmin
-                ? <SystemAdministrator currentUser={user} />
-                : (
-                    <div className="empty-servers">
-                        <h3>Administrator access required</h3>
-                        <p>This page is available only to platform administrators.</p>
-                    </div>
-                );
-        }
 
         // Notifications
         if (activeMenu === "Notifications") {
@@ -879,20 +867,15 @@ if (
         );
     };
 
-    const isSystemAdminPage =
-        user?.isSystemAdmin && activeMenu === "System Administrator";
-
     return (
-        <div className={`dashboard-layout${isSystemAdminPage ? " system-admin-only" : ""}`}>
+        <div className="dashboard-layout">
 
-            {!isSystemAdminPage && (
-                <Sidebar
-                    user={user}
-                    activeMenu={activeMenu}
-                    setActiveMenu={handleMenuChange}
-                    onLogout={handleLogout}
-                />
-            )}
+            <Sidebar
+                user={user}
+                activeMenu={activeMenu}
+                setActiveMenu={handleMenuChange}
+                onLogout={handleLogout}
+            />
 
             <main className="dashboard-main">
 

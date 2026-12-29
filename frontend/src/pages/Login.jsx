@@ -30,8 +30,8 @@ const Login = () => {
         setLoading(true);
 
         try {
-            await login(formData);
-            navigate("/dashboard");
+            const response = await login(formData);
+            navigate(response.user?.isSystemAdmin ? "/system-admin" : "/dashboard");
 
         } catch (error) {
             setError(

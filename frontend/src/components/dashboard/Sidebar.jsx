@@ -13,10 +13,6 @@ const menuItems = [
 ];
 
 const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
-    const visibleMenuItems = user?.isSystemAdmin
-        ? [...menuItems, { name: "System Administrator", icon: "🛠️" }]
-        : menuItems;
-
     return (
         <aside className="sidebar">
 
@@ -36,7 +32,7 @@ const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
                     WORKSPACE
                 </p>
 
-                {visibleMenuItems.map((item) => (
+                {menuItems.map((item) => (
 
                     <button
                         key={item.name}

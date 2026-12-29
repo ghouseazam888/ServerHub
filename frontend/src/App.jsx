@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
+import SystemAdministratorHome from "./pages/SystemAdministratorHome";
 
 import JoinServer from "./components/invitations/JoinServer";
 
@@ -29,6 +30,13 @@ const App = () => {
 
             <Route element={<ProtectedRoute />}>
                 <Route path="/dashboard" element={<Dashboard />} />
+            </Route>
+
+            <Route element={<ProtectedRoute systemAdminOnly />}>
+                <Route
+                    path="/system-admin"
+                    element={<SystemAdministratorHome />}
+                />
             </Route>
 
             <Route
