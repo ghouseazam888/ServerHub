@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
+import SystemAdministrator from "../components/admin/SystemAdministrator";
 
 const SystemAdministratorHome = () => {
     const { user, logout } = useAuth();
@@ -16,21 +17,25 @@ const SystemAdministratorHome = () => {
     };
 
     return (
-        <main className="system-admin-home">
-            <header className="system-admin-home-header">
-                <span className="system-admin-home-logo">S</span>
-                <span>ServerHub</span>
+        <div className="system-admin-shell">
+            <header className="system-admin-shell-header">
+                <div className="system-admin-shell-brand">
+                    <span className="system-admin-shell-logo">S</span>
+                    <span>SERVERHUB WORKSPACE</span>
+                </div>
+
+                <div className="system-admin-shell-account">
+                    <strong>{user?.name || "Administrator"}</strong>
+                    <button type="button" onClick={handleLogout}>
+                        Log out
+                    </button>
+                </div>
             </header>
 
-            <section className="system-admin-home-card">
-                <p className="system-admin-home-label">System Administrator</p>
-                <h1>{user?.name || "Administrator"}</h1>
-                {user?.email && <p className="system-admin-home-email">{user.email}</p>}
-                <button type="button" onClick={handleLogout}>
-                    Log out
-                </button>
-            </section>
-        </main>
+            <div className="system-admin-shell-content">
+                <SystemAdministrator currentUser={user} />
+            </div>
+        </div>
     );
 };
 

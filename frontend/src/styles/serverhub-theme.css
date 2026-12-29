@@ -2702,6 +2702,72 @@ select:focus-visible {
     color: #e8f1ff;
 }
 
+.system-admin-shell {
+    min-height: 100vh;
+    color: #e8f1ff;
+    background: linear-gradient(180deg, #11284a, #0b1a33);
+}
+
+.system-admin-shell-header {
+    min-height: 84px;
+    padding: 14px max(28px, calc((100% - 1790px) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-bottom: 1px solid rgba(143, 181, 234, 0.16);
+    background: #0b1a33;
+}
+
+.system-admin-shell-brand,
+.system-admin-shell-account {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.system-admin-shell-brand {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.system-admin-shell-logo {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: #fff;
+    background: #7657ed;
+    font-size: 18px;
+}
+
+.system-admin-shell-account strong {
+    color: #f4f8ff;
+    font-size: 13px;
+}
+
+.system-admin-shell-account button {
+    padding: 9px 14px;
+    border: 1px solid rgba(143, 181, 234, 0.24);
+    border-radius: 9px;
+    color: #e8f1ff;
+    background: rgba(54, 111, 185, 0.2);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.system-admin-shell-account button:hover {
+    background: rgba(54, 111, 185, 0.42);
+}
+
+.system-admin-shell-content {
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 40px clamp(24px, 3.5vw, 68px) 64px;
+}
+
 .dashboard-layout.system-admin-only .dashboard-main {
     width: 100%;
     margin-left: 0;
@@ -3296,6 +3362,30 @@ select:focus-visible {
 }
 
 @media (max-width: 560px) {
+    .system-admin-shell-header {
+        padding: 12px 18px;
+    }
+
+    .system-admin-shell-brand {
+        gap: 9px;
+        font-size: 10px;
+    }
+
+    .system-admin-shell-account {
+        gap: 8px;
+    }
+
+    .system-admin-shell-account strong {
+        max-width: 90px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .system-admin-shell-content {
+        padding: 26px 16px 40px;
+    }
+
     .system-admin-header {
         align-items: flex-start;
         flex-direction: column;
