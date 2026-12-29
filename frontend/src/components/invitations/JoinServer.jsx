@@ -20,6 +20,16 @@ const JoinServer = ({ onJoined }) => {
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
 
+    useEffect(() => {
+        if (!message) return undefined;
+
+        const timeout = setTimeout(() => {
+            setMessage("");
+        }, 3000);
+
+        return () => clearTimeout(timeout);
+    }, [message]);
+
     // Extract invitation code from a full URL or plain code
     const extractInviteCode = (value) => {
         const trimmedValue = value.trim();
@@ -130,7 +140,9 @@ const JoinServer = ({ onJoined }) => {
             )}
 
             {message && (
-                <p className="invitation-success">{message}</p>
+                <p className="invitation-success" role="status" aria-live="polite">
+                    {message}
+                </p>
             )}
 
             <form
