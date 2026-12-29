@@ -835,6 +835,8 @@ select:focus-visible {
 }
 
 .dashboard-layout .top-header .user-avatar {
+    position: relative;
+    overflow: hidden;
     width: 34px;
     height: 34px;
     border-radius: 11px;
@@ -843,9 +845,56 @@ select:focus-visible {
     font-size: 13px;
 }
 
+.dashboard-layout .top-header .user-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
 .top-user strong {
     color: #454256;
     font-size: 12px;
+}
+
+.top-header-logout {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid rgba(229, 72, 77, 0.28);
+    border-radius: 9px;
+    color: #fff;
+    background: linear-gradient(135deg, #e5484d, #c62828);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.top-header-logout:hover {
+    background: linear-gradient(135deg, #d13b40, #a91f1f);
+}
+
+@media (max-width: 600px) {
+    .dashboard-layout .top-header {
+        padding: 0 12px;
+    }
+
+    .dashboard-layout .top-header-right {
+        gap: 8px;
+    }
+
+    .dashboard-layout .top-user {
+        gap: 6px;
+    }
+
+    .dashboard-layout .top-user strong {
+        display: none;
+    }
+
+    .top-header-logout {
+        min-height: 34px;
+        padding: 0 10px;
+    }
 }
 
 .notification-bell {
@@ -1795,6 +1844,60 @@ select:focus-visible {
 .direct-message-meta,
 .message-sender { color: inherit; }
 .chat-date-separator { color: #9db4d5; }
+
+.message-actions,
+.message-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-top: 7px;
+}
+
+.message-actions button,
+.message-edit-actions button {
+    padding: 4px 8px;
+    border: 1px solid rgba(220, 234, 255, 0.24);
+    border-radius: 6px;
+    color: inherit;
+    background: rgba(11, 31, 59, 0.24);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.message-actions button:hover,
+.message-edit-actions button:hover {
+    background: rgba(11, 31, 59, 0.42);
+}
+
+.message-actions button.is-danger {
+    border-color: rgba(255, 190, 199, 0.32);
+    color: #ffe1e5;
+    background: rgba(126, 29, 54, 0.3);
+}
+
+.message-edit-form {
+    display: grid;
+    gap: 7px;
+    margin-top: 4px;
+}
+
+.message-edit-form textarea {
+    width: 100%;
+    min-height: 72px;
+    padding: 8px;
+    border: 1px solid rgba(220, 234, 255, 0.28);
+    border-radius: 7px;
+    color: #f4f8ff;
+    background: rgba(11, 31, 59, 0.4);
+    resize: vertical;
+}
+
+.message-action-error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #ffbbc6 !important;
+    font-size: 11px;
+}
 
 .direct-message-form {
     border-top-color: rgba(143, 181, 234, 0.14) !important;
@@ -3347,7 +3450,7 @@ select:focus-visible {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--workspace-muted, #747b8c);
+    color: #747b8c;
     font-size: 11px;
     line-height: 1.4;
     white-space: nowrap;
@@ -3374,157 +3477,14 @@ select:focus-visible {
     background: #9299a8;
 }
 
-:root {
-    color-scheme: light;
-    --workspace-background: #f7f7fb;
-    --workspace-surface: #fff;
-    --workspace-text: #242333;
-    --workspace-muted: #77778b;
-    --workspace-border: #e9e8f0;
-    --workspace-input: #fff;
-    --workspace-input-text: #302d43;
-}
-
-:root[data-theme="dark"] {
-    color-scheme: dark;
-    --workspace-background: #101827;
-    --workspace-surface: #1b2638;
-    --workspace-text: #e5eaf3;
-    --workspace-muted: #aab6c8;
-    --workspace-border: #364255;
-    --workspace-input: #111c2d;
-    --workspace-input-text: #e5eaf3;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root[data-theme="system"] {
-        color-scheme: dark;
-        --workspace-background: #101827;
-        --workspace-surface: #1b2638;
-        --workspace-text: #e5eaf3;
-        --workspace-muted: #aab6c8;
-        --workspace-border: #364255;
-        --workspace-input: #111c2d;
-        --workspace-input-text: #e5eaf3;
-    }
-}
-
-body {
-    color: var(--workspace-text);
-    background: var(--workspace-background);
-}
-
-.dashboard-layout,
-.dashboard-layout .dashboard-main {
-    color: var(--workspace-text);
-    background: var(--workspace-background) !important;
-}
-
-.dashboard-layout .top-header,
-.dashboard-layout .dashboard-content {
-    color: var(--workspace-text);
-    background: var(--workspace-surface);
-    border-color: var(--workspace-border);
-}
-
-.dashboard-layout .dashboard-main :is(
-    .settings-card,
-    .user-profile-card,
-    .member-card,
-    .conversation-card,
-    .notification-card,
-    .role-card,
-    .join-server-card,
-    .join-server-form,
-    .server-card,
-    .stat-card,
-    .create-server-form,
-    .create-channel-card
-) {
-    color: var(--workspace-text) !important;
-    background: var(--workspace-surface) !important;
-    border-color: var(--workspace-border) !important;
-}
-
-.user-settings-page,
-.user-profile-page {
-    color: var(--workspace-text);
-}
-
-.dashboard-layout .dashboard-main :is(
-    .user-settings-header h2,
-    .user-profile-header h2,
-    .settings-card h3,
-    .settings-item strong,
-    .settings-account-item strong,
-    .profile-detail-item strong,
-    .profile-avatar-section h3,
-    .conversation-info h3,
-    .member-info h3,
-    .search-user-item strong
-) {
-    color: var(--workspace-text) !important;
-}
-
-.dashboard-layout .dashboard-main :is(
-    .user-settings-header p,
-    .user-profile-header p,
-    .settings-card > p,
-    .settings-item span,
-    .settings-account-item span,
-    .profile-detail-item span,
-    .profile-avatar-section p,
-    .conversation-info p,
-    .search-user-item p
-) {
-    color: var(--workspace-muted) !important;
-}
-
-.dashboard-layout .dashboard-main :is(
-    .settings-item,
-    .settings-account-item,
-    .profile-divider
-) {
-    border-color: var(--workspace-border);
-}
-
-.dashboard-layout .dashboard-main :is(input, textarea, select) {
-    color: var(--workspace-input-text) !important;
-    background: var(--workspace-input) !important;
-    border-color: var(--workspace-border) !important;
-}
-
-.dashboard-layout .dashboard-main input::placeholder,
-.dashboard-layout .dashboard-main textarea::placeholder {
-    color: var(--workspace-muted);
-}
-
-.user-presence.is-online {
-    color: #16834a;
+.member-info .user-presence + .member-status {
+    margin-left: 8px;
 }
 
 .settings-error {
     margin-top: 8px;
     color: #b42336;
     font-size: 12px;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root[data-theme="system"] .user-presence.is-online {
-        color: #86efac;
-    }
-
-    :root[data-theme="system"] .settings-error {
-        color: #fda4af;
-    }
-}
-
-:root[data-theme="dark"] .user-presence.is-online {
-    color: #86efac;
-}
-
-:root[data-theme="dark"] .settings-error {
-    color: #fda4af;
 }
 
 @media (max-width: 760px) {

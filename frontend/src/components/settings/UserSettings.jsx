@@ -1,19 +1,11 @@
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import UserProfile from "../profile/UserProfile";
 import { updateUserProfile } from "../../services/userService";
 
 const UserSettings = () => {
     const { user, updateUser } = useAuth();
-    const [theme, setTheme] = useState(
-        () => {
-            const storedTheme = localStorage.getItem("serverhub-theme");
-            return ["system", "light", "dark"].includes(storedTheme)
-                ? storedTheme
-                : "system";
-        }
-    );
     const [settings, setSettings] = useState({
         notifications: true,
         sound: true,
@@ -21,12 +13,6 @@ const UserSettings = () => {
     });
     const [savingPresence, setSavingPresence] = useState(false);
     const [presenceError, setPresenceError] = useState("");
-
-    // Apply theme
-    useEffect(() => {
-        document.documentElement.setAttribute("data-theme", theme);
-        localStorage.setItem("serverhub-theme", theme);
-    }, [theme]);
 
     // Update setting
     const handleToggle = (settingName) => {
@@ -63,34 +49,10 @@ const UserSettings = () => {
 
             <div className="user-settings-header">
                 <h2>User Settings</h2>
-                <p>Manage your profile and application preferences.</p>
+                <p>Manage your profile, notifications, and privacy preferences.</p>
             </div>
 
             <UserProfile />
-
-            {/* Appearance Settings */}
-            <div className="settings-card">
-
-                <h3>Appearance</h3>
-                <p>Customize how ServerHub looks.</p>
-
-                <div className="settings-item">
-                    <div>
-                        <strong>Theme</strong>
-                        <span>Choose your preferred appearance.</span>
-                    </div>
-
-                    <select
-                        value={theme}
-                        onChange={(event) => setTheme(event.target.value)}
-                    >
-                        <option value="system">System</option>
-                        <option value="light">Light</option>
-                        <option value="dark">Dark</option>
-                    </select>
-                </div>
-
-            </div>
 
             {/* Notification Settings */}
             <div className="settings-card">

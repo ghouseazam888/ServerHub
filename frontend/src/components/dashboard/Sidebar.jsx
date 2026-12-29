@@ -11,7 +11,7 @@ const menuItems = [
     { name: "User Settings", icon: "⚙️" }
 ];
 
-const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
+const Sidebar = ({ user, activeMenu, setActiveMenu }) => {
     return (
         <aside className="sidebar">
 
@@ -73,20 +73,6 @@ const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
                     </div>
 
                 </div>
-
-                {/* LOGOUT */}
-                <button
-                    className="logout-button"
-                    onClick={onLogout}
-                    title="Logout"
-                >
-                    <span className="logout-icon">↪</span>
-
-                    <span className="sidebar-text">
-                        Logout
-                    </span>
-
-                </button>
 
             </div>
 

@@ -4,10 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import socket from "../../socket/socket";
 import ReportButton from "../reports/ReportButton";
 import UserPresence from "../presence/UserPresence";
+import OwnMessageActions from "./OwnMessageActions";
 
 import {
     getDirectMessages,
-    sendDirectMessage
+    sendDirectMessage,
+    editMessage,
+    deleteMessage
 } from "../../services/messageService";
 
 const getEntityId = (value) => {
@@ -210,6 +213,42 @@ const DirectMessageChat = ({
             });
         };
 
+        const handleMessageEdited = ({ conversationId: editedConversationId, message }) => {
+            if (
+                !active ||
+                String(editedConversationId) !== String(conversationId) ||
+                !message?._id
+            ) {
+                return;
+            }
+
+            setMessages((previous) =>
+                previous.map((item) =>
+                    String(item._id) === String(message._id)
+                        ? message
+                        : item
+                )
+            );
+        };
+
+        const handleMessageDeleted = ({
+            conversationId: deletedConversationId,
+            messageId
+        }) => {
+            if (
+                !active ||
+                String(deletedConversationId) !== String(conversationId)
+            ) {
+                return;
+            }
+
+            setMessages((previous) =>
+                previous.filter(
+                    (item) => String(item._id) !== String(messageId)
+                )
+            );
+        };
+
         const handleSocketError = (data) => {
 
             if (active) {
@@ -227,6 +266,8 @@ const DirectMessageChat = ({
         socket.on("new_direct_message", handleNewMessage);
         socket.on("user_typing", handleUserTyping);
         socket.on("message_receipt_updated", handleReceiptUpdate);
+        socket.on("direct_message_edited", handleMessageEdited);
+        socket.on("direct_message_deleted", handleMessageDeleted);
         socket.on("socket_error", handleSocketError);
         socket.on("connect", joinConversation);
 
@@ -297,6 +338,8 @@ const DirectMessageChat = ({
             socket.off("new_direct_message", handleNewMessage);
             socket.off("user_typing", handleUserTyping);
             socket.off("message_receipt_updated", handleReceiptUpdate);
+            socket.off("direct_message_edited", handleMessageEdited);
+            socket.off("direct_message_deleted", handleMessageDeleted);
             socket.off("socket_error", handleSocketError);
             socket.off("connect", joinConversation);
 
@@ -391,6 +434,26 @@ const DirectMessageChat = ({
         } finally {
             setSending(false);
         }
+    };
+
+    const handleEditMessage = async (messageId, updatedContent) => {
+        const response = await editMessage(messageId, updatedContent);
+        setMessages((previous) =>
+            previous.map((message) =>
+                String(message._id) === String(messageId)
+                    ? response.data
+                    : message
+            )
+        );
+    };
+
+    const handleDeleteMessage = async (messageId) => {
+        await deleteMessage(messageId);
+        setMessages((previous) =>
+            previous.filter(
+                (message) => String(message._id) !== String(messageId)
+            )
+        );
     };
 
     // Message tick status
@@ -522,7 +585,15 @@ const DirectMessageChat = ({
                                             </strong>
                                         )}
 
-                                        <p>{message.content}</p>
+                                        {isOwnMessage ? (
+                                            <OwnMessageActions
+                                                message={message}
+                                                onEdit={handleEditMessage}
+                                                onDelete={handleDeleteMessage}
+                                            />
+                                        ) : (
+                                            <p>{message.content}</p>
+                                        )}
 
                                         <div className="direct-message-meta">
 

@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
 import ReportButton from "../reports/ReportButton";
+import OwnMessageActions from "../messages/OwnMessageActions";
 
 import {
-    getChannelMessages
+    getChannelMessages,
+    editMessage,
+    deleteMessage
 } from "../../services/messageService";
 
 // Format message time
@@ -90,9 +93,32 @@ const ChannelChat = ({
                 String(deletedChannelId) === String(channelId)
             ) {
                 setMessages((previous) =>
-                    previous.filter((message) => message._id !== messageId)
+                    previous.filter(
+                        (message) => String(message._id) !== String(messageId)
+                    )
                 );
             }
+        };
+
+        const handleMessageEdited = ({
+            message,
+            channelId: editedChannelId
+        }) => {
+            if (
+                !active ||
+                String(editedChannelId) !== String(channelId) ||
+                !message?._id
+            ) {
+                return;
+            }
+
+            setMessages((previous) =>
+                previous.map((item) =>
+                    String(item._id) === String(message._id)
+                        ? message
+                        : item
+                )
+            );
         };
 
         const handleUserTyping = (data) => {
@@ -125,6 +151,7 @@ const ChannelChat = ({
         socket.on("new_channel_message", handleNewMessage);
         socket.on("socket_error", handleSocketError);
         socket.on("channel_message_deleted", handleMessageDeleted);
+        socket.on("channel_message_edited", handleMessageEdited);
         socket.on("user_typing", handleUserTyping);
         socket.on("connect", joinChannel);
 
@@ -172,6 +199,7 @@ const ChannelChat = ({
             socket.off("new_channel_message", handleNewMessage);
             socket.off("socket_error", handleSocketError);
             socket.off("channel_message_deleted", handleMessageDeleted);
+            socket.off("channel_message_edited", handleMessageEdited);
             socket.off("user_typing", handleUserTyping);
             socket.off("connect", joinChannel);
 
@@ -245,6 +273,26 @@ const ChannelChat = ({
 
         setContent("");
         setError("");
+    };
+
+    const handleEditMessage = async (messageId, updatedContent) => {
+        const response = await editMessage(messageId, updatedContent);
+        setMessages((previous) =>
+            previous.map((message) =>
+                String(message._id) === String(messageId)
+                    ? response.data
+                    : message
+            )
+        );
+    };
+
+    const handleDeleteMessage = async (messageId) => {
+        await deleteMessage(messageId);
+        setMessages((previous) =>
+            previous.filter(
+                (message) => String(message._id) !== String(messageId)
+            )
+        );
     };
 
     if (!channel) {
@@ -333,7 +381,15 @@ const ChannelChat = ({
                                             </strong>
                                         )}
 
-                                        <p>{message.content}</p>
+                                        {isOwnMessage ? (
+                                            <OwnMessageActions
+                                                message={message}
+                                                onEdit={handleEditMessage}
+                                                onDelete={handleDeleteMessage}
+                                            />
+                                        ) : (
+                                            <p>{message.content}</p>
+                                        )}
 
                                         <div className="direct-message-meta">
 

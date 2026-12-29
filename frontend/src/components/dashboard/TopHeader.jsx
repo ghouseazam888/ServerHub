@@ -1,9 +1,15 @@
 
+import { useState } from "react";
+
 const TopHeader = ({
     user,
     unreadCount = 0,
-    onNotificationClick
+    onNotificationClick,
+    onLogout
 }) => {
+    const [failedImageUrl, setFailedImageUrl] = useState("");
+    const showProfileImage =
+        user?.profileImage && user.profileImage !== failedImageUrl;
 
     return (
         <header className="top-header">
@@ -31,13 +37,30 @@ const TopHeader = ({
 
                 <div className="top-user">
 
-                    <div className="user-avatar">
-                        {user?.name?.charAt(0).toUpperCase()}
+                    <div className="user-avatar" aria-label={user?.name}>
+                        <span>{user?.name?.charAt(0).toUpperCase()}</span>
+                        {showProfileImage && (
+                            <img
+                                src={user.profileImage}
+                                alt=""
+                                onError={() =>
+                                    setFailedImageUrl(user.profileImage)
+                                }
+                            />
+                        )}
                     </div>
 
                     <strong>{user?.name}</strong>
 
                 </div>
+
+                <button
+                    type="button"
+                    className="top-header-logout"
+                    onClick={onLogout}
+                >
+                    Log out
+                </button>
 
             </div>
 

@@ -474,7 +474,6 @@ const Dashboard = () => {
                                 <ChannelChat
                                     channel={selectedChannel}
                                     user={user}
-                                    canManageMessages={Boolean(permissions.manageMessages)}
                                     canSendMessages={Boolean(permissions.sendMessages)}
                                 />
                             )
@@ -609,7 +608,6 @@ const Dashboard = () => {
                                 <ChannelChat
                                     channel={selectedChannel}
                                     user={user}
-                                    canManageMessages={Boolean(permissions.manageMessages)}
                                     canSendMessages={Boolean(permissions.sendMessages)}
                                 />
                             )
@@ -868,7 +866,6 @@ if (
                 user={user}
                 activeMenu={activeMenu}
                 setActiveMenu={handleMenuChange}
-                onLogout={handleLogout}
             />
 
             <main className="dashboard-main">
@@ -877,6 +874,7 @@ if (
                     user={user}
                     unreadCount={unreadCount}
                     onNotificationClick={() => setActiveMenu("Notifications")}
+                    onLogout={handleLogout}
                 />
 
                 <div className="dashboard-content">

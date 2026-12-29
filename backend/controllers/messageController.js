@@ -74,6 +74,25 @@ export const editMessageController = async (req, res) => {
             req.body.content
         );
 
+        const io = req.app.get("io");
+        if (io && message.channel) {
+            io.to(`channel:${message.channel}`).emit(
+                "channel_message_edited",
+                {
+                    channelId: String(message.channel),
+                    message
+                }
+            );
+        } else if (io && message.conversation) {
+            io.to(`conversation:${message.conversation}`).emit(
+                "direct_message_edited",
+                {
+                    conversationId: String(message.conversation),
+                    message
+                }
+            );
+        }
+
         res.status(200).json({
             success: true,
             message: "Message updated successfully",
@@ -81,7 +100,14 @@ export const editMessageController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        const isForbidden =
+            error.message.startsWith("You can only") ||
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ||
+            error.message === "You are not part of this conversation";
+
+        res.status(isForbidden ? 403 : 400).json({
             success: false,
             message: error.message
         });
@@ -93,7 +119,7 @@ export const editMessageController = async (req, res) => {
 export const deleteMessageController = async (req, res) => {
     try {
         const targetMessage = await Message.findById(req.params.id)
-            .select("channel");
+            .select("channel conversation");
 
         await deleteMessage(
             req.params.id,
@@ -109,6 +135,14 @@ export const deleteMessageController = async (req, res) => {
                     messageId: req.params.id
                 }
             );
+        } else if (io && targetMessage?.conversation) {
+            io.to(`conversation:${targetMessage.conversation}`).emit(
+                "direct_message_deleted",
+                {
+                    conversationId: String(targetMessage.conversation),
+                    messageId: req.params.id
+                }
+            );
         }
 
         res.status(200).json({
@@ -120,7 +154,9 @@ export const deleteMessageController = async (req, res) => {
         res.status(
             error.message.startsWith("MISSING_PERMISSION:") ||
             error.message === "NOT_SERVER_MEMBER" ||
-            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ||
+            error.message === "You are not part of this conversation" ||
+            error.message === "You can only delete your own messages" ? 403 : 400
         ).json({
             success: false,
             message: error.message

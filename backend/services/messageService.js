@@ -1,11 +1,9 @@
 
 import Message from "../models/Message.js";
 import Conversation from "../models/Conversation.js";
-import Channel from "../models/Channel.js";
 import User from "../models/userModel.js";
 import {
-    requireChannelPermission,
-    requireServerPermission
+    requireChannelPermission
 } from "./serverPermissionService.js";
 
 // Check channel access
@@ -128,28 +126,14 @@ export const deleteMessage = async (messageId, userId) => {
     }
 
     const isSender = message.sender.toString() === userId.toString();
+    if (!isSender) {
+        throw new Error("You can only delete your own messages");
+    }
 
     if (message.channel) {
-        if (isSender) {
-            await checkChannelAccess(message.channel, userId);
-        } else {
-            const channel = await Channel.findById(message.channel);
-            if (!channel) {
-                throw new Error("Channel not found");
-            }
-            await requireServerPermission(
-                channel.server,
-                userId,
-                "manageMessages"
-            );
-        }
+        await checkChannelAccess(message.channel, userId);
     } else if (message.conversation) {
-        if (!isSender) {
-            throw new Error("You can only delete your own messages");
-        }
         await checkConversationAccess(message.conversation, userId);
-    } else if (!isSender) {
-        throw new Error("You can only delete your own messages");
     }
 
     await Message.findByIdAndDelete(messageId);
