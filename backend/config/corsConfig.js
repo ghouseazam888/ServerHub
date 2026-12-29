@@ -11,10 +11,13 @@ const isLocalOrigin = (origin) => {
 };
 
 export const getCorsOptions = () => {
-    const allowedOrigins = (process.env.FRONTEND_URL || "")
+    const allowedOrigins = [
+        "https://serverhubfrontend.vercel.app",
+        ...(process.env.FRONTEND_URL || "")
         .split(",")
         .map((origin) => origin.trim())
-        .filter(Boolean);
+        .filter(Boolean)
+    ];
 
     return {
         origin(origin, callback) {
