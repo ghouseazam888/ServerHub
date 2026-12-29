@@ -46,6 +46,8 @@ const SystemAdministrator = ({ currentUser }) => {
     const [reportFilter, setReportFilter] = useState("open");
     const [reviewNotes, setReviewNotes] = useState({});
     const [settings, setSettings] = useState(null);
+    const [savedMaintenanceMode, setSavedMaintenanceMode] = useState(false);
+    const [confirmation, setConfirmation] = useState(null);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [busyUserId, setBusyUserId] = useState("");
@@ -76,7 +78,10 @@ const SystemAdministrator = ({ currentUser }) => {
                     if (active) setReports(response.reports || []);
                 } else if (activeTab === "Settings") {
                     const response = await getSystemSettings();
-                    if (active) setSettings(response.settings);
+                    if (active) {
+                        setSettings(response.settings);
+                        setSavedMaintenanceMode(response.settings.maintenanceMode);
+                    }
                 }
             } catch (loadError) {
                 if (active) {
@@ -97,14 +102,7 @@ const SystemAdministrator = ({ currentUser }) => {
         };
     }, [activeTab, search, userPage, reportFilter]);
 
-    const handleUserStatus = async (user) => {
-        if (
-            user.isActive &&
-            !window.confirm(`Disable ${user.name}'s account?`)
-        ) {
-            return;
-        }
-
+    const updateUserStatus = async (user) => {
         try {
             setBusyUserId(user._id);
             setError("");
@@ -123,6 +121,15 @@ const SystemAdministrator = ({ currentUser }) => {
         } finally {
             setBusyUserId("");
         }
+    };
+
+    const handleUserStatus = async (user) => {
+        if (user.isActive) {
+            setConfirmation({ type: "disable-user", user });
+            return;
+        }
+
+        await updateUserStatus(user);
     };
 
     const handleReportReview = async (report, status) => {
@@ -158,18 +165,8 @@ const SystemAdministrator = ({ currentUser }) => {
         }
     };
 
-    const handleSaveSettings = async (event) => {
-        event.preventDefault();
+    const persistSettings = async () => {
         if (!settings) return;
-        if (
-            settings.maintenanceMode &&
-            !window.confirm(
-                "Enable maintenance mode? Regular user API and voice access will be paused."
-            )
-        ) {
-            return;
-        }
-
         try {
             setSaving(true);
             setError("");
@@ -178,6 +175,7 @@ const SystemAdministrator = ({ currentUser }) => {
                 maintenanceMode: settings.maintenanceMode
             });
             setSettings(response.settings);
+            setSavedMaintenanceMode(response.settings.maintenanceMode);
             setNotice("Platform settings saved.");
         } catch (saveError) {
             setError(
@@ -188,6 +186,56 @@ const SystemAdministrator = ({ currentUser }) => {
             setSaving(false);
         }
     };
+
+    const handleSaveSettings = (event) => {
+        event.preventDefault();
+        if (!settings) return;
+
+        if (settings.maintenanceMode && !savedMaintenanceMode) {
+            setConfirmation({ type: "enable-maintenance" });
+            return;
+        }
+
+        void persistSettings();
+    };
+
+    const cancelConfirmation = () => {
+        if (confirmation?.type === "enable-maintenance") {
+            setSettings((previous) => previous
+                ? { ...previous, maintenanceMode: savedMaintenanceMode }
+                : previous);
+        }
+        setConfirmation(null);
+    };
+
+    const confirmPendingAction = async () => {
+        const pending = confirmation;
+        setConfirmation(null);
+
+        if (pending?.type === "disable-user") {
+            await updateUserStatus(pending.user);
+        } else if (pending?.type === "enable-maintenance") {
+            await persistSettings();
+        }
+    };
+
+    useEffect(() => {
+        if (!confirmation) return undefined;
+
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                if (confirmation.type === "enable-maintenance") {
+                    setSettings((previous) => previous
+                        ? { ...previous, maintenanceMode: savedMaintenanceMode }
+                        : previous);
+                }
+                setConfirmation(null);
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [confirmation, savedMaintenanceMode]);
 
     const renderOverview = () => {
         if (!overview) return null;
@@ -533,6 +581,66 @@ const SystemAdministrator = ({ currentUser }) => {
                 )}
                 {renderActiveTab()}
             </section>
+
+            {confirmation && (
+                <div
+                    className="system-admin-modal-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            cancelConfirmation();
+                        }
+                    }}
+                >
+                    <section
+                        className="system-admin-confirm-dialog"
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="system-admin-confirm-title"
+                        aria-describedby="system-admin-confirm-description"
+                    >
+                        <div className={`system-admin-confirm-icon ${
+                            confirmation.type === "disable-user"
+                                ? "is-danger"
+                                : "is-warning"
+                        }`} aria-hidden="true">
+                            !
+                        </div>
+                        <h2 id="system-admin-confirm-title">
+                            {confirmation.type === "disable-user"
+                                ? "Disable this account?"
+                                : "Enable maintenance mode?"}
+                        </h2>
+                        <p id="system-admin-confirm-description">
+                            {confirmation.type === "disable-user"
+                                ? `${confirmation.user.name}'s account will be disabled and they will be signed out. You can reactivate the account later.`
+                                : "Regular users will temporarily lose API and voice access. System administrators will retain access."}
+                        </p>
+                        <div className="system-admin-confirm-actions">
+                            <button
+                                type="button"
+                                className="system-admin-confirm-cancel"
+                                onClick={cancelConfirmation}
+                                autoFocus
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className={`system-admin-confirm-button ${
+                                    confirmation.type === "disable-user"
+                                        ? "is-danger"
+                                        : "is-warning"
+                                }`}
+                                onClick={confirmPendingAction}
+                            >
+                                {confirmation.type === "disable-user"
+                                    ? "Disable account"
+                                    : "Enable maintenance"}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
         </main>
     );
 };

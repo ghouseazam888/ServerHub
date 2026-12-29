@@ -116,6 +116,24 @@ export const getMe = async (req, res) => {
     }
 };
 
+// Return the short-lived access token for Socket.IO authentication.
+export const getSocketAccessToken = async (req, res) => {
+    const accessToken = req.cookies?.accessToken;
+
+    if (!accessToken) {
+        return res.status(401).json({
+            success: false,
+            message: "Not authorized. Please login."
+        });
+    }
+
+    res.set("Cache-Control", "no-store");
+    return res.status(200).json({
+        success: true,
+        accessToken
+    });
+};
+
 // LOGOUT
 export const logout = async (req, res) => {
     try {
@@ -175,7 +193,8 @@ export const refresh = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Access token refreshed successfully"
+            message: "Access token refreshed successfully",
+            accessToken: newAccessToken
         });
 
     } catch (error) {

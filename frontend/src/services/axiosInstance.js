@@ -1,6 +1,7 @@
 
 import axios from "axios";
 import { API_BASE_URL } from "../config/apiConfig";
+import { setSocketAccessToken } from "../socket/socket";
 
 const API = axios.create({
     baseURL: API_BASE_URL,
@@ -55,7 +56,10 @@ API.interceptors.response.use(
                     });
             }
 
-            await refreshPromise;
+            const refreshResponse = await refreshPromise;
+            if (refreshResponse.data?.accessToken) {
+                setSocketAccessToken(refreshResponse.data.accessToken);
+            }
 
             // Retry the original API request with the new cookie.
             return API(originalRequest);

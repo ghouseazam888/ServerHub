@@ -7,4 +7,4 @@ export const API_ORIGIN = (
         : "https://serverhub-backend.onrender.com")
 ).replace(/\/+$/, "");
 
-export const API_BASE_URL = `${API_ORIGIN}/api`;
+export const API_BASE_URL = "/api";

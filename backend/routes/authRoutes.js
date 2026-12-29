@@ -5,6 +5,7 @@ import {
     register,
     login,
     getMe,
+    getSocketAccessToken,
     logout,
     refresh
 } from "../controllers/authController.js";
@@ -20,6 +21,8 @@ router.post("/login", login);
 router.post("/refresh", refresh);
 
 router.get("/me", protect, getMe);
+
+router.get("/socket-token", protect, getSocketAccessToken);
 
 router.post("/logout", protect, logout);
 

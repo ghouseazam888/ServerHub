@@ -10,15 +10,45 @@ import {
     registerUser,
     loginUser,
     getCurrentUser,
+    getSocketAccessToken,
     logoutUser
 } from "../services/authService";
+import {
+    setSocketAccessToken,
+    setSocketAccessTokenRefreshHandler
+} from "../socket/socket";
 
 const AuthContext = createContext();
+
+const initializeSocketAuth = async () => {
+    try {
+        const response = await getSocketAccessToken();
+        setSocketAccessToken(response.accessToken);
+    } catch (error) {
+        console.error("Failed to initialize authenticated socket:", error);
+    }
+};
 
 export const AuthProvider = ({ children }) => {
 
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        let refreshing = false;
+        const refreshSocketToken = async () => {
+            if (refreshing) return;
+            refreshing = true;
+            try {
+                await initializeSocketAuth();
+            } finally {
+                refreshing = false;
+            }
+        };
+
+        setSocketAccessTokenRefreshHandler(refreshSocketToken);
+        return () => setSocketAccessTokenRefreshHandler(null);
+    }, []);
 
     // Check whether user is already logged in
     useEffect(() => {
@@ -26,7 +56,8 @@ export const AuthProvider = ({ children }) => {
             try {
                 const response = await getCurrentUser();
                 setUser(response.user);
-            } catch (error) {
+                await initializeSocketAuth();
+            } catch {
                 setUser(null);
             } finally {
                 setLoading(false);
@@ -41,6 +72,7 @@ export const AuthProvider = ({ children }) => {
         const response = await registerUser(userData);
 
         setUser(response.user);
+        await initializeSocketAuth();
 
         return response;
     };
@@ -50,6 +82,7 @@ export const AuthProvider = ({ children }) => {
         const response = await loginUser(credentials);
 
         setUser(response.user);
+        await initializeSocketAuth();
 
         return response;
     };
@@ -59,6 +92,7 @@ export const AuthProvider = ({ children }) => {
         try {
             await logoutUser();
         } finally {
+            setSocketAccessToken(null);
             setUser(null);
         }
     };

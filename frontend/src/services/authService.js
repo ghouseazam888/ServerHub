@@ -16,6 +16,11 @@ export const getCurrentUser = async () => {
     return response.data;
 };
 
+export const getSocketAccessToken = async () => {
+    const response = await API.get("/auth/socket-token");
+    return response.data;
+};
+
 export const logoutUser = async () => {
     const response = await API.post("/auth/logout");
     return response.data;

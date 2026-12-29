@@ -58,7 +58,7 @@ const CreateServerForm = ({
                     </div>
 
                     {createError && (
-                        <p className="error-message">
+                        <p className="error-message create-server-error" role="alert">
                             {createError}
                         </p>
                     )}

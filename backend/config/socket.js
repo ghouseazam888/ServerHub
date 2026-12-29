@@ -24,7 +24,7 @@ import {
     createNotification
 } from "../services/notificationService.js";
 
-// Read access token from browser cookies
+// Read the access token from browser cookies when no handshake token is supplied.
 const getAccessToken = (cookieHeader) => {
 
     if (!cookieHeader) {
@@ -58,7 +58,9 @@ const initSocket = (httpServer) => {
         try {
 
             const cookieHeader = socket.handshake.headers.cookie;
-            const token = getAccessToken(cookieHeader);
+            const token =
+                socket.handshake.auth?.accessToken ||
+                getAccessToken(cookieHeader);
 
             if (!token) {
                 return next(new Error("Authentication required"));

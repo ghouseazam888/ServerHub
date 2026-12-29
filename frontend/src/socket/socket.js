@@ -4,8 +4,43 @@ import { API_ORIGIN } from "../config/apiConfig";
 
 const socket = io(API_ORIGIN, {
     withCredentials: true,
+    auth: {},
     autoConnect: false,
     transports: ["websocket", "polling"]
+});
+
+let currentAccessToken = "";
+let refreshSocketAccessToken = null;
+
+export const setSocketAccessToken = (accessToken) => {
+    const nextToken = accessToken || "";
+    if (nextToken === currentAccessToken) return;
+
+    currentAccessToken = nextToken;
+    socket.auth = nextToken ? { accessToken: nextToken } : {};
+
+    if (!nextToken) {
+        socket.disconnect();
+        return;
+    }
+
+    if (socket.active) {
+        socket.disconnect();
+        socket.connect();
+    }
+};
+
+export const setSocketAccessTokenRefreshHandler = (handler) => {
+    refreshSocketAccessToken = handler;
+};
+
+socket.on("connect_error", (error) => {
+    if (
+        error.message === "Invalid or expired access token" &&
+        refreshSocketAccessToken
+    ) {
+        void refreshSocketAccessToken();
+    }
 });
 
 // Check successful connection
