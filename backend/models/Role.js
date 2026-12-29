@@ -24,11 +24,19 @@ const roleSchema = new mongoose.Schema(
                 type: Boolean,
                 default: true
             },
+            viewMembers: {
+                type: Boolean,
+                default: true
+            },
             sendMessages: {
                 type: Boolean,
                 default: true
             },
             manageMessages: {
+                type: Boolean,
+                default: false
+            },
+            manageChannels: {
                 type: Boolean,
                 default: false
             },

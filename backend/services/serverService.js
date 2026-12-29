@@ -1,6 +1,11 @@
 
 import Server from "../models/serverModel.js";
 import ServerMember from "../models/serverMemberModel.js";
+import {
+    getEffectiveServerPermissions,
+    getServerPermissionContext,
+    requireServerPermission
+} from "./serverPermissionService.js";
 
 
 // CREATE SERVER
@@ -68,6 +73,7 @@ export const getUserServers = async (userId) => {
     const memberships = await ServerMember.find({
         user: userId
     })
+        .populate("roles")
         .populate({
             path: "server",
             select: "name description icon owner createdAt",
@@ -85,6 +91,11 @@ export const getUserServers = async (userId) => {
             membershipId: membership._id,
             role: membership.role,
             joinedAt: membership.joinedAt,
+            permissions: getEffectiveServerPermissions(
+                membership.server,
+                membership,
+                userId
+            ),
             server: membership.server
         }));
 };
@@ -93,29 +104,18 @@ export const getUserServers = async (userId) => {
 
 // GET SERVER DETAILS
 export const getServerById = async (serverId, userId) => {
-
-    // 1. Check whether server exists
+    const context = await getServerPermissionContext(serverId, userId);
     const server = await Server.findById(serverId)
         .populate("owner", "name username profileImage");
 
-    if (!server) {
-        throw new Error("SERVER_NOT_FOUND");
+    if (!context.permissions.viewServer) {
+        throw new Error("MISSING_PERMISSION:viewServer");
     }
 
-    // 2. Check whether logged-in user is a member
-    const membership = await ServerMember.findOne({
-        user: userId,
-        server: serverId
-    });
-
-    if (!membership) {
-        throw new Error("NOT_SERVER_MEMBER");
-    }
-
-    // 3. Return server and membership details
     return {
         server,
-        membership
+        membership: context.membership,
+        permissions: context.permissions
     };
 };
 
@@ -123,23 +123,11 @@ export const getServerById = async (serverId, userId) => {
 
 // UPDATE SERVER
 export const updateServer = async (serverId, userId, updateData) => {
-
-    // 1. Check whether server exists
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("SERVER_NOT_FOUND");
-    }
-
-    // 2. Check whether user is owner or admin
-    const membership = await ServerMember.findOne({
-        user: userId,
-        server: serverId
-    });
-
-    if (!membership || !["owner", "admin"].includes(membership.role)) {
-        throw new Error("NOT_AUTHORIZED");
-    }
+    const { server } = await requireServerPermission(
+        serverId,
+        userId,
+        "manageServer"
+    );
 
     // 3. Update only the provided fields
     if (updateData.name !== undefined) {
@@ -188,7 +176,7 @@ export const leaveServer = async (serverId, userId) => {
     }
 
     // 3. Owner cannot leave their own server
-    if (membership.role === "owner") {
+    if (String(server.owner) === String(userId)) {
         throw new Error("OWNER_CANNOT_LEAVE");
     }
 
@@ -203,23 +191,11 @@ export const leaveServer = async (serverId, userId) => {
 
 // GET SERVER MEMBERS
 export const getServerMembers = async (serverId, userId) => {
-
-    // 1. Check whether server exists
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("SERVER_NOT_FOUND");
-    }
-
-    // 2. Check whether logged-in user is a member
-    const currentMembership = await ServerMember.findOne({
-        user: userId,
-        server: serverId
-    });
-
-    if (!currentMembership) {
-        throw new Error("NOT_SERVER_MEMBER");
-    }
+    const context = await requireServerPermission(
+        serverId,
+        userId,
+        "viewMembers"
+    );
 
     // 3. Get all members and populate user and custom roles
     const members = await ServerMember.find({
@@ -236,6 +212,11 @@ export const getServerMembers = async (serverId, userId) => {
             membershipId: membership._id,
             role: membership.role,
             roles: membership.roles,
+            permissions: getEffectiveServerPermissions(
+                context.server,
+                membership,
+                membership.user._id
+            ),
             joinedAt: membership.joinedAt,
             user: membership.user
         }));
@@ -244,28 +225,11 @@ export const getServerMembers = async (serverId, userId) => {
 
 // REMOVE SERVER MEMBER
 export const removeServerMember = async (serverId, userId, targetUserId) => {
-
-    // 1. Check whether server exists
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("SERVER_NOT_FOUND");
-    }
-
-    // 2. Check logged-in user's membership
-    const currentMembership = await ServerMember.findOne({
-        user: userId,
-        server: serverId
-    });
-
-    if (!currentMembership) {
-        throw new Error("NOT_SERVER_MEMBER");
-    }
-
-    // 3. Only owner or admin can remove members
-    if (!["owner", "admin"].includes(currentMembership.role)) {
-        throw new Error("NOT_AUTHORIZED");
-    }
+    const context = await requireServerPermission(
+        serverId,
+        userId,
+        "manageMembers"
+    );
 
     // 4. Prevent removing yourself
     if (userId === targetUserId) {
@@ -283,8 +247,12 @@ export const removeServerMember = async (serverId, userId, targetUserId) => {
     }
 
     // 6. Prevent removing server owner
-    if (targetMembership.role === "owner") {
+    if (String(context.server.owner) === String(targetUserId)) {
         throw new Error("CANNOT_REMOVE_OWNER");
+    }
+
+    if (targetMembership.role === "admin" && !context.isOwner) {
+        throw new Error("NOT_AUTHORIZED");
     }
 
     // 7. Delete target user's membership
@@ -293,6 +261,40 @@ export const removeServerMember = async (serverId, userId, targetUserId) => {
     return true;
 };
 
+export const setServerMemberRole = async (
+    serverId,
+    userId,
+    targetUserId,
+    role
+) => {
+    const context = await getServerPermissionContext(serverId, userId);
+
+    if (!context.isOwner) {
+        throw new Error("NOT_AUTHORIZED");
+    }
+
+    if (!["admin", "member"].includes(role)) {
+        throw new Error("INVALID_MEMBER_ROLE");
+    }
+
+    const targetMembership = await ServerMember.findOne({
+        server: serverId,
+        user: targetUserId
+    });
+
+    if (!targetMembership) {
+        throw new Error("TARGET_NOT_MEMBER");
+    }
+
+    if (String(context.server.owner) === String(targetUserId)) {
+        throw new Error("CANNOT_CHANGE_OWNER_ROLE");
+    }
+
+    targetMembership.role = role;
+    await targetMembership.save();
+
+    return targetMembership;
+};
 
 
 // DELETE SERVER
@@ -305,13 +307,8 @@ export const deleteServer = async (serverId, userId) => {
         throw new Error("SERVER_NOT_FOUND");
     }
 
-    // 2. Only owners and admins can delete a server
-    const membership = await ServerMember.findOne({
-        user: userId,
-        server: serverId
-    });
-
-    if (!membership || !["owner", "admin"].includes(membership.role)) {
+    // Server deletion is reserved for the owner.
+    if (String(server.owner) !== String(userId)) {
         throw new Error("NOT_AUTHORIZED");
     }
 

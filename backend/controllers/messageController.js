@@ -11,6 +11,7 @@ import {
 } from "../services/messageService.js";
 
 import Conversation from "../models/Conversation.js";
+import Message from "../models/Message.js";
 
 import {
     createNotification
@@ -91,10 +92,24 @@ export const editMessageController = async (req, res) => {
 // 4. DELETE MESSAGE
 export const deleteMessageController = async (req, res) => {
     try {
+        const targetMessage = await Message.findById(req.params.id)
+            .select("channel");
+
         await deleteMessage(
             req.params.id,
             req.user.userId
         );
+
+        const io = req.app.get("io");
+        if (io && targetMessage?.channel) {
+            io.to(`channel:${targetMessage.channel}`).emit(
+                "channel_message_deleted",
+                {
+                    channelId: String(targetMessage.channel),
+                    messageId: req.params.id
+                }
+            );
+        }
 
         res.status(200).json({
             success: true,
@@ -102,7 +117,11 @@ export const deleteMessageController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });

@@ -2,58 +2,26 @@
 import Message from "../models/Message.js";
 import Conversation from "../models/Conversation.js";
 import Channel from "../models/Channel.js";
-import ServerMember from "../models/serverMemberModel.js";
 import User from "../models/userModel.js";
+import {
+    requireChannelPermission,
+    requireServerPermission
+} from "./serverPermissionService.js";
 
 // Check channel access
 
-const checkChannelAccess = async (channelId, userId) => {
+const checkChannelAccess = async (
+    channelId,
+    userId,
+    permission = "viewChannels"
+) => {
+    const { channel } = await requireChannelPermission(
+        channelId,
+        userId,
+        permission
+    );
 
-    const channel = await Channel.findById(channelId);
-
-    if (!channel) {
-        throw new Error("Channel not found");
-    }
-
-    const member = await ServerMember.findOne({
-        server: channel.server,
-        user: userId
-    });
-    console.log("===== CHECK CHANNEL ACCESS =====");
-console.log("Channel ID:", channelId);
-console.log("User ID:", userId);
-console.log("Membership Found:", member);
-console.log("================================");
-    if (!member) {
-        throw new Error("You are not a member of this server");
-    }
-
-    // Public channels are accessible to all server members
-    if (!channel.isPrivate) {
-        return channel;
-    }
-
-    // Server owner and admin can access private channels
-    if (["owner", "admin"].includes(member.role)) {
-        return channel;
-    }
-
-    // Channel creator can access their private channel
-    if (
-        channel.createdBy &&
-        channel.createdBy.toString() === userId.toString()
-    ) {
-        return channel;
-    }
-
-    // Check allowed roles
-    const allowedRoles = channel.allowedRoles || [];
-
-    if (allowedRoles.includes(member.role)) {
-        return channel;
-    }
-
-    throw new Error("You do not have permission to access this channel");
+    return channel;
 };
 
 
@@ -96,7 +64,7 @@ export const getChannelMessages = async (channelId, userId) => {
 // 2. SEND CHANNEL MESSAGE
 export const sendChannelMessage = async (channelId, userId, content) => {
 
-    await checkChannelAccess(channelId, userId);
+    await checkChannelAccess(channelId, userId, "sendMessages");
 
     if (!content || !content.trim()) {
         throw new Error("Message content is required");
@@ -128,6 +96,12 @@ export const editMessage = async (messageId, userId, content) => {
         throw new Error("You can only edit your own messages");
     }
 
+    if (message.channel) {
+        await checkChannelAccess(message.channel, userId);
+    } else if (message.conversation) {
+        await checkConversationAccess(message.conversation, userId);
+    }
+
     if (!content || !content.trim()) {
         throw new Error("Message content is required");
     }
@@ -153,7 +127,28 @@ export const deleteMessage = async (messageId, userId) => {
         throw new Error("Message not found");
     }
 
-    if (message.sender.toString() !== userId.toString()) {
+    const isSender = message.sender.toString() === userId.toString();
+
+    if (message.channel) {
+        if (isSender) {
+            await checkChannelAccess(message.channel, userId);
+        } else {
+            const channel = await Channel.findById(message.channel);
+            if (!channel) {
+                throw new Error("Channel not found");
+            }
+            await requireServerPermission(
+                channel.server,
+                userId,
+                "manageMessages"
+            );
+        }
+    } else if (message.conversation) {
+        if (!isSender) {
+            throw new Error("You can only delete your own messages");
+        }
+        await checkConversationAccess(message.conversation, userId);
+    } else if (!isSender) {
         throw new Error("You can only delete your own messages");
     }
 

@@ -1,129 +1,118 @@
-
 import Role from "../models/Role.js";
-import Server from "../models/serverModel.js";
 import ServerMember from "../models/serverMemberModel.js";
+import {
+    getServerPermissionContext,
+    permissionDefaults,
+    requireServerPermission
+} from "./serverPermissionService.js";
 
-// Check whether the user can manage roles
-const checkRolePermission = async (serverId, userId) => {
+const requireRoleManager = (serverId, userId) =>
+    requireServerPermission(serverId, userId, "manageRoles");
 
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("Server not found");
+const validateGrantedPermissions = (permissions, context) => {
+    if (!permissions || typeof permissions !== "object" || Array.isArray(permissions)) {
+        throw new Error("Role permissions must be an object");
     }
 
-    // Server owner can manage roles
-    if (server.owner.toString() === userId.toString()) {
-        return server;
+    for (const [permission, allowed] of Object.entries(permissions)) {
+        if (!Object.prototype.hasOwnProperty.call(permissionDefaults, permission)) {
+            throw new Error(`Unknown role permission: ${permission}`);
+        }
+        if (typeof allowed !== "boolean") {
+            throw new Error(`${permission} must be a boolean`);
+        }
     }
 
-    // Check whether the user is an admin
-    const member = await ServerMember.findOne({
-        server: serverId,
-        user: userId
-    });
+    const normalizedPermissions = Object.fromEntries(
+        Object.keys(permissionDefaults).map((permission) => [
+            permission,
+            permissions[permission] ?? permissionDefaults[permission]
+        ])
+    );
 
-    if (!member || member.role !== "admin") {
-        throw new Error("You are not allowed to manage roles");
+    if (!context.isOwner) {
+        for (const [permission, allowed] of Object.entries(normalizedPermissions)) {
+            if (allowed && !context.permissions[permission]) {
+                throw new Error(`You cannot grant the ${permission} permission`);
+            }
+        }
     }
 
-    return server;
+    return normalizedPermissions;
 };
 
-
-// 1. Create a custom role
+// Create a custom role
 export const createRole = async (serverId, userId, data) => {
+    const context = await requireRoleManager(serverId, userId);
+    const permissions = validateGrantedPermissions(
+        data.permissions || {},
+        context
+    );
 
-    await checkRolePermission(serverId, userId);
+    if (typeof data.name !== "string" || !data.name.trim()) {
+        throw new Error("Role name is required");
+    }
 
-    const role = await Role.create({
+    return Role.create({
         server: serverId,
-        name: data.name,
-        permissions: data.permissions || {},
+        name: data.name.trim(),
+        permissions,
         createdBy: userId
     });
-
-    return role;
 };
 
-
-// 2. Get all roles of a server
+// Get all roles of a server
 export const getServerRoles = async (serverId, userId) => {
+    const context = await getServerPermissionContext(serverId, userId);
 
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("Server not found");
+    if (
+        !context.permissions.viewServer &&
+        !context.permissions.manageRoles &&
+        !context.permissions.createChannels
+    ) {
+        throw new Error("MISSING_PERMISSION:viewServer");
     }
 
-    // Only server members can view roles
-    const member = await ServerMember.findOne({
-        server: serverId,
-        user: userId
-    });
-
-    const isOwner = server.owner.toString() === userId.toString();
-
-    if (!member && !isOwner) {
-        throw new Error("You are not a member of this server");
-    }
-
-    const roles = await Role.find({
-        server: serverId
-    });
-
-    return roles;
+    return Role.find({ server: serverId });
 };
 
-
-// 3. Update role permissions
+// Update role permissions
 export const updateRolePermissions = async (roleId, userId, permissions) => {
-
     const role = await Role.findById(roleId);
 
     if (!role) {
         throw new Error("Role not found");
     }
 
-    await checkRolePermission(role.server, userId);
-
-    role.permissions = permissions;
+    const context = await requireRoleManager(role.server, userId);
+    role.permissions = validateGrantedPermissions(permissions, context);
 
     await role.save();
 
     return role;
 };
 
-
-// 4. Delete a custom role
+// Delete a custom role
 export const deleteRole = async (roleId, userId) => {
-
     const role = await Role.findById(roleId);
 
     if (!role) {
         throw new Error("Role not found");
     }
 
-    await checkRolePermission(role.server, userId);
-
-    // Remove this role from all members
+    await requireRoleManager(role.server, userId);
     await ServerMember.updateMany(
         { server: role.server },
         { $pull: { roles: role._id } }
     );
-
     await Role.findByIdAndDelete(roleId);
 
-    return true;
+    return { serverId: role.server };
 };
 
-
-// 5. Assign a custom role to a member
+// Assign a custom role to a member
 export const assignRole = async (serverId, userId, targetUserId, roleId) => {
-
-    await checkRolePermission(serverId, userId);
-
-    // Check whether the role belongs to this server
+    const context = await requireRoleManager(serverId, userId);
     const role = await Role.findOne({
         _id: roleId,
         server: serverId
@@ -133,7 +122,16 @@ export const assignRole = async (serverId, userId, targetUserId, roleId) => {
         throw new Error("Role not found in this server");
     }
 
-    // Check whether the target user is a member
+    validateGrantedPermissions(
+        Object.fromEntries(
+            Object.keys(permissionDefaults).map((permission) => [
+                permission,
+                role.permissions?.[permission] ?? permissionDefaults[permission]
+            ])
+        ),
+        context
+    );
+
     const member = await ServerMember.findOne({
         server: serverId,
         user: targetUserId
@@ -143,29 +141,22 @@ export const assignRole = async (serverId, userId, targetUserId, roleId) => {
         throw new Error("Target user is not a member of this server");
     }
 
-    // Add role without creating duplicates
+    if (String(context.server.owner) === String(targetUserId)) {
+        throw new Error("The server owner's role cannot be changed");
+    }
+
     await ServerMember.findByIdAndUpdate(
         member._id,
-        {
-            $addToSet: {
-                roles: roleId
-            }
-        },
+        { $addToSet: { roles: roleId } },
         { new: true }
     );
 
-    return {
-        message: "Role assigned successfully"
-    };
+    return { message: "Role assigned successfully" };
 };
 
-
-// 6. Remove a custom role from a member
+// Remove a custom role from a member
 export const removeRole = async (serverId, userId, targetUserId, roleId) => {
-
-    await checkRolePermission(serverId, userId);
-
-    // Check whether the role belongs to this server
+    const context = await requireRoleManager(serverId, userId);
     const role = await Role.findOne({
         _id: roleId,
         server: serverId
@@ -175,7 +166,6 @@ export const removeRole = async (serverId, userId, targetUserId, roleId) => {
         throw new Error("Role not found in this server");
     }
 
-    // Check whether the target user is a member
     const member = await ServerMember.findOne({
         server: serverId,
         user: targetUserId
@@ -185,18 +175,15 @@ export const removeRole = async (serverId, userId, targetUserId, roleId) => {
         throw new Error("Target user is not a member of this server");
     }
 
+    if (String(context.server.owner) === String(targetUserId)) {
+        throw new Error("The server owner's role cannot be changed");
+    }
+
     await ServerMember.findByIdAndUpdate(
         member._id,
-        {
-            $pull: {
-                roles: roleId
-            }
-        },
+        { $pull: { roles: roleId } },
         { new: true }
     );
 
-    return {
-        message: "Role removed successfully"
-    };
+    return { message: "Role removed successfully" };
 };
-

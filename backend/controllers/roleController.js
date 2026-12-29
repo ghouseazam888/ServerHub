@@ -7,6 +7,10 @@ import {
     assignRole,
     removeRole
 } from "../services/roleService.js";
+import {
+    synchronizeServerSocketAccess,
+    synchronizeServerSocketsAccess
+} from "../services/socketPermissionService.js";
 
 
 // Create role
@@ -25,7 +29,13 @@ export const createRoleController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(error.code === 11000 ? 409 : 400).json({
+        const status = error.code === 11000
+            ? 409
+            : error.message.startsWith("MISSING_PERMISSION:") ||
+                error.message === "NOT_SERVER_MEMBER"
+                ? 403
+                : 400;
+        return res.status(status).json({
             success: false,
             message: error.code === 11000
                 ? "Role name already exists in this server"
@@ -50,7 +60,10 @@ export const getServerRolesController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -67,6 +80,11 @@ export const updateRolePermissionsController = async (req, res) => {
             req.body.permissions
         );
 
+        const io = req.app.get("io");
+        if (io) {
+            await synchronizeServerSocketsAccess(io, role.server);
+        }
+
         return res.status(200).json({
             success: true,
             message: "Role permissions updated successfully",
@@ -74,7 +92,10 @@ export const updateRolePermissionsController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -85,10 +106,15 @@ export const updateRolePermissionsController = async (req, res) => {
 // Delete role
 export const deleteRoleController = async (req, res) => {
     try {
-        await deleteRole(
+        const result = await deleteRole(
             req.params.id,
             req.user.userId
         );
+
+        const io = req.app.get("io");
+        if (io) {
+            await synchronizeServerSocketsAccess(io, result.serverId);
+        }
 
         return res.status(200).json({
             success: true,
@@ -96,7 +122,10 @@ export const deleteRoleController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -129,6 +158,11 @@ export const assignRoleController = async (req, res) => {
                 roleId,
                 action: "assigned"
             });
+            await synchronizeServerSocketAccess(
+                io,
+                serverId,
+                targetUserId
+            );
         }
 
         return res.status(200).json({
@@ -137,7 +171,10 @@ export const assignRoleController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -169,6 +206,11 @@ export const removeRoleController = async (req, res) => {
                 roleId,
                 action: "removed"
             });
+            await synchronizeServerSocketAccess(
+                io,
+                serverId,
+                targetUserId
+            );
         }
 
         return res.status(200).json({
@@ -177,7 +219,10 @@ export const removeRoleController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });

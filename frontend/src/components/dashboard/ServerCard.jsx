@@ -1,4 +1,6 @@
 
+import ReportButton from "../reports/ReportButton";
+
 const ServerCard = ({ server, role, onClick }) => {
     return (
         <div
@@ -30,6 +32,8 @@ const ServerCard = ({ server, role, onClick }) => {
                 <span className="server-role">
                     {role}
                 </span>
+
+                <ReportButton targetType="server" targetId={server._id} />
 
             </div>
 

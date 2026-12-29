@@ -11,8 +11,10 @@ import {
 const permissionLabels = {
     viewServer: "View Server",
     viewChannels: "View Channels",
+    viewMembers: "View Members",
     sendMessages: "Send Messages",
     manageMessages: "Manage Messages",
+    manageChannels: "Manage Channels",
     createChannels: "Create Channels",
     deleteChannels: "Delete Channels",
     manageMembers: "Manage Members",
@@ -24,8 +26,10 @@ const permissionLabels = {
 const defaultPermissions = {
     viewServer: true,
     viewChannels: true,
+    viewMembers: true,
     sendMessages: true,
     manageMessages: false,
+    manageChannels: false,
     createChannels: false,
     deleteChannels: false,
     manageMembers: false,

@@ -4,10 +4,14 @@ import mongoose from "mongoose";
 
 import { verifyAccessToken } from "../utils/tokenUtils.js";
 import { getCorsOptions } from "./corsConfig.js";
-import ServerMember from "../models/serverMemberModel.js";
-import Channel from "../models/Channel.js";
 import Conversation from "../models/Conversation.js";
 import User from "../models/userModel.js";
+import { getPlatformSettings } from "../services/platformSettingsService.js";
+import { isSystemAdminEmail } from "../utils/systemAdmin.js";
+import {
+    requireChannelPermission,
+    requireServerPermission
+} from "../services/serverPermissionService.js";
 
 import {
     sendChannelMessage,
@@ -49,7 +53,7 @@ const initSocket = (httpServer) => {
     });
 
     // SOCKET AUTHENTICATION
-    io.use((socket, next) => {
+    io.use(async (socket, next) => {
 
         try {
 
@@ -61,9 +65,27 @@ const initSocket = (httpServer) => {
             }
 
             const decoded = verifyAccessToken(token);
+            const user = await User.findById(decoded.userId)
+                .select("name username email profileImage isActive")
+                .lean();
+
+            if (!user || !user.isActive) {
+                return next(new Error("Account is inactive"));
+            }
+
+            const isSystemAdmin = isSystemAdminEmail(user.email);
+            const settings = await getPlatformSettings();
+
+            if (settings.maintenanceMode && !isSystemAdmin) {
+                return next(new Error("ServerHub is under maintenance"));
+            }
 
             socket.userId = decoded.userId;
             socket.data.userId = decoded.userId;
+            socket.data.email = user.email;
+            socket.data.displayName = user.name || user.username || "Member";
+            socket.data.profileImage = user.profileImage || "";
+            socket.data.isSystemAdmin = isSystemAdmin;
 
             next();
 
@@ -93,16 +115,11 @@ const initSocket = (httpServer) => {
                     });
                 }
 
-                const membership = await ServerMember.findOne({
-                    server: serverId,
-                    user: socket.userId
-                });
-
-                if (!membership) {
-                    return socket.emit("socket_error", {
-                        message: "You are not a member of this server"
-                    });
-                }
+                await requireServerPermission(
+                    serverId,
+                    socket.userId,
+                    "viewServer"
+                );
 
                 const roomName = `server:${serverId}`;
 
@@ -150,51 +167,13 @@ const initSocket = (httpServer) => {
                     });
                 }
 
-                const channel = await Channel.findById(channelId);
-
-                if (!channel) {
-                    return socket.emit("socket_error", {
-                        message: "Channel not found"
-                    });
-                }
-
-                const membership = await ServerMember.findOne({
-                    server: channel.server,
-                    user: socket.userId
-                });
-
-                console.log("===== JOIN CHANNEL DEBUG =====");
-               console.log("Socket User ID:", socket.userId);
-               console.log("Channel ID:", channelId);
-               console.log("Channel Server ID:", channel.server.toString());
-               console.log("Membership Found:", membership);
-                console.log("==============================");
-
-                if (!membership) {
-                    return socket.emit("socket_error", {
-                        message: "You are not a member of this server"
-                    });
-                }
-
-                if (channel.isPrivate) {
-    const isOwnerOrAdmin = ["owner", "admin"].includes(membership.role);
-
-    const isCreator =
-        channel.createdBy?.toString() === socket.userId.toString();
-
-    const hasAllowedRole =
-        (channel.allowedRoles || []).includes(membership.role);
-
-    if (!isOwnerOrAdmin && !isCreator && !hasAllowedRole) {
-        return socket.emit("socket_error", {
-            message: "You do not have access to this channel"
-        });
-    }
-}
+                await requireChannelPermission(
+                    channelId,
+                    socket.userId,
+                    "viewChannels"
+                );
 
                 await socket.join(`channel:${channelId}`);
-                console.log("Channel room joined:", `channel:${channelId}`);
-console.log("Socket rooms:", [...socket.rooms]);
                 socket.emit("channel_joined", {
                     success: true,
                     message: "Joined channel room successfully",
@@ -268,37 +247,16 @@ console.log("Socket rooms:", [...socket.rooms]);
                     });
                 }
 
-                const channel = await Channel.findById(channelId);
+                const { channel } = await requireChannelPermission(
+                    channelId,
+                    socket.userId,
+                    "viewChannels"
+                );
 
-                if (!channel || channel.type !== "voice") {
+                if (channel.type !== "voice") {
                     return socket.emit("socket_error", {
                         message: "Voice channel not found"
                     });
-                }
-
-                const membership = await ServerMember.findOne({
-                    server: channel.server,
-                    user: socket.userId
-                });
-
-                if (!membership) {
-                    return socket.emit("socket_error", {
-                        message: "You are not a member of this server"
-                    });
-                }
-
-                if (channel.isPrivate) {
-                    const isOwnerOrAdmin = ["owner", "admin"].includes(membership.role);
-                    const isCreator =
-                        channel.createdBy?.toString() === socket.userId.toString();
-                    const hasAllowedRole =
-                        (channel.allowedRoles || []).includes(membership.role);
-
-                    if (!isOwnerOrAdmin && !isCreator && !hasAllowedRole) {
-                        return socket.emit("socket_error", {
-                            message: "You do not have access to this voice channel"
-                        });
-                    }
                 }
 
                 const user = await User.findById(socket.userId)

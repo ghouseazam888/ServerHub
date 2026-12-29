@@ -1,7 +1,9 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getServerRoles } from "../../services/roleService";
 
 const CreateChannelForm = ({
+    serverId,
     onSubmit,
     creating,
     error
@@ -12,6 +14,34 @@ const CreateChannelForm = ({
     const [category, setCategory] = useState("General");
     const [isPrivate, setIsPrivate] = useState(false);
     const [type, setType] = useState("text");
+    const [roles, setRoles] = useState([]);
+    const [allowedRoles, setAllowedRoles] = useState([]);
+    const [rolesError, setRolesError] = useState("");
+
+    useEffect(() => {
+        if (!serverId) return undefined;
+
+        let active = true;
+        getServerRoles(serverId)
+            .then((response) => {
+                if (active) {
+                    setRoles(response.roles || []);
+                    setRolesError("");
+                }
+            })
+            .catch((loadError) => {
+                if (active) {
+                    setRolesError(
+                        loadError.response?.data?.message ||
+                        "Unable to load channel access roles."
+                    );
+                }
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [serverId]);
 
     const handleSubmit = async (event) => {
         event.preventDefault();
@@ -25,7 +55,8 @@ const CreateChannelForm = ({
             description: description.trim(),
             category,
             isPrivate,
-            type
+            type,
+            allowedRoles: isPrivate ? allowedRoles : []
         };
 
         const success = await onSubmit(channelData);
@@ -36,6 +67,7 @@ const CreateChannelForm = ({
             setCategory("General");
             setIsPrivate(false);
             setType("text");
+            setAllowedRoles([]);
         }
     };
 
@@ -103,18 +135,57 @@ const CreateChannelForm = ({
                 </div>
 
                 <div className="form-group channel-privacy-group">
-    <label className="checkbox-label">
-        <input
-            type="checkbox"
-            className="form-checkbox"
-            checked={isPrivate}
-            onChange={(event) =>
-                setIsPrivate(event.target.checked)
-            }
-        />
-        <span>Private Channel</span>
-    </label>
-</div>
+                    <label className="checkbox-label">
+                        <input
+                            type="checkbox"
+                            className="form-checkbox"
+                            checked={isPrivate}
+                            onChange={(event) =>
+                                setIsPrivate(event.target.checked)
+                            }
+                        />
+                        <span>Private Channel</span>
+                    </label>
+                </div>
+
+                {isPrivate && (
+                    <fieldset className="form-group">
+                        <legend>Who can access this channel?</legend>
+                        <label className="checkbox-label">
+                            <input
+                                type="checkbox"
+                                checked={allowedRoles.includes("member")}
+                                onChange={(event) =>
+                                    setAllowedRoles((current) =>
+                                        event.target.checked
+                                            ? [...current, "member"]
+                                            : current.filter((role) => role !== "member")
+                                    )
+                                }
+                            />
+                            <span>All server members</span>
+                        </label>
+                        {roles.map((role) => (
+                            <label className="checkbox-label" key={role._id}>
+                                <input
+                                    type="checkbox"
+                                    checked={allowedRoles.includes(role._id)}
+                                    onChange={(event) =>
+                                        setAllowedRoles((current) =>
+                                            event.target.checked
+                                                ? [...current, role._id]
+                                                : current.filter((id) => id !== role._id)
+                                        )
+                                    }
+                                />
+                                <span>{role.name}</span>
+                            </label>
+                        ))}
+                        {rolesError && (
+                            <p className="error-message">{rolesError}</p>
+                        )}
+                    </fieldset>
+                )}
 
                 {error && (
                     <p className="error-message">{error}</p>

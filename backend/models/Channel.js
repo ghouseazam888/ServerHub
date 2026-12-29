@@ -39,8 +39,7 @@ const channelSchema = new mongoose.Schema(
         },
 
         allowedRoles: [{
-            type: String,
-            enum: ["owner", "admin", "member"]
+            type: String
         }],
 
         createdBy: {

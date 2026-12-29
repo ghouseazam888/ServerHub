@@ -24,6 +24,7 @@ import UserSettings from "../components/settings/UserSettings";
 import DirectMessagesPanel from "../components/messages/DirectMessagesPanel";
 import ServerMembers from "../components/members/ServerMembers";
 import UserProfile from "../components/profile/UserProfile";
+import SystemAdministrator from "../components/admin/SystemAdministrator";
 
 import socket from "../socket/socket";
 
@@ -338,6 +339,17 @@ const Dashboard = () => {
     // MAIN CONTENT
     const renderContent = () => {
 
+        if (activeMenu === "System Administrator") {
+            return user?.isSystemAdmin
+                ? <SystemAdministrator currentUser={user} />
+                : (
+                    <div className="empty-servers">
+                        <h3>Administrator access required</h3>
+                        <p>This page is available only to platform administrators.</p>
+                    </div>
+                );
+        }
+
         // Notifications
         if (activeMenu === "Notifications") {
             return (
@@ -413,9 +425,8 @@ const Dashboard = () => {
                 (item) =>
                     (item.server?._id || item._id) === selectedServer._id
             );
-            const canDeleteServer = ["owner", "admin"].includes(
-                selectedMembership?.role
-            );
+            const permissions = selectedMembership?.permissions || {};
+            const canDeleteServer = selectedMembership?.role === "owner";
 
             return (
                 <>
@@ -437,6 +448,7 @@ const Dashboard = () => {
                         {showServerSettings && (
                             <ServerDetails
                                 server={selectedServer}
+                                canEdit={Boolean(permissions.manageServer)}
                                 canDelete={canDeleteServer}
                                 backLabel="Back to channels"
                                 onBack={() => setShowServerSettings(false)}
@@ -449,6 +461,10 @@ const Dashboard = () => {
                             />
                         )}
 
+                        {showServerSettings && permissions.manageRoles && (
+                            <RoleManagement serverId={selectedServer._id} />
+                        )}
+
                         <ChannelList
                             channels={channels}
                             loading={channelLoading}
@@ -457,6 +473,8 @@ const Dashboard = () => {
                             onEditChannel={handleEditChannel}
                             onDeleteChannel={handleDeleteChannel}
                             selectedChannelId={selectedChannel?._id}
+                            canEditChannels={Boolean(permissions.manageChannels)}
+                            canDeleteChannels={Boolean(permissions.deleteChannels)}
                         />
 
                         {selectedChannel && (
@@ -469,15 +487,20 @@ const Dashboard = () => {
                                 <ChannelChat
                                     channel={selectedChannel}
                                     user={user}
+                                    canManageMessages={Boolean(permissions.manageMessages)}
+                                    canSendMessages={Boolean(permissions.sendMessages)}
                                 />
                             )
                         )}
 
-                        <CreateChannelForm
-                            onSubmit={handleCreateChannel}
-                            creating={creatingChannel}
-                            error={createChannelError}
-                        />
+                        {permissions.createChannels && (
+                            <CreateChannelForm
+                                serverId={selectedServer._id}
+                                onSubmit={handleCreateChannel}
+                                creating={creatingChannel}
+                                error={createChannelError}
+                            />
+                        )}
 
                     </section>
                 </>
@@ -508,6 +531,7 @@ const Dashboard = () => {
 
             const serverDetails =
                 selectedChannelServer.server || selectedChannelServer;
+            const permissions = selectedChannelServer.permissions || {};
 
             return (
                 <div>
@@ -536,7 +560,8 @@ const Dashboard = () => {
 
                         <h2>Channels</h2>
 
-                        <CreateChannelForm
+                        {permissions.createChannels && <CreateChannelForm
+                            serverId={serverDetails._id}
                             onSubmit={async (channelData) => {
                                 try {
                                     setCreatingChannel(true);
@@ -569,7 +594,7 @@ const Dashboard = () => {
                             }}
                             creating={creatingChannel}
                             error={createChannelError}
-                        />
+                        />}
 
                         <ChannelList
                             channels={channels}
@@ -583,6 +608,8 @@ const Dashboard = () => {
                             onEditChannel={handleEditChannel}
                             onDeleteChannel={handleDeleteChannel}
                             selectedChannelId={selectedChannel?._id}
+                            canEditChannels={Boolean(permissions.manageChannels)}
+                            canDeleteChannels={Boolean(permissions.deleteChannels)}
                         />
 
                         {selectedChannel && (
@@ -595,6 +622,8 @@ const Dashboard = () => {
                                 <ChannelChat
                                     channel={selectedChannel}
                                     user={user}
+                                    canManageMessages={Boolean(permissions.manageMessages)}
+                                    canSendMessages={Boolean(permissions.sendMessages)}
                                 />
                             )
                         )}
@@ -698,7 +727,12 @@ const Dashboard = () => {
                         </select>
                     </div>
 
-                    <InvitationManagement serverId={serverDetails._id} />
+                    <InvitationManagement
+                        serverId={serverDetails._id}
+                        canManageInvites={Boolean(
+                            selectedInviteServer.permissions?.createInvites
+                        )}
+                    />
                 </div>
             );
         }

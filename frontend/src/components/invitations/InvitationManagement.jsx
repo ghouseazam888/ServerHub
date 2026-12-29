@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
     createInvite,
@@ -7,7 +7,7 @@ import {
     revokeInvite
 } from "../../services/inviteService";
 
-const InvitationManagement = ({ serverId }) => {
+const InvitationManagement = ({ serverId, canManageInvites = false }) => {
     const [invites, setInvites] = useState([]);
     const [expiresInHours, setExpiresInHours] = useState(168);
     const [maxUses, setMaxUses] = useState(0);
@@ -24,7 +24,7 @@ const InvitationManagement = ({ serverId }) => {
     };
 
     // Fetch invitations
-    const fetchInvites = async () => {
+    const fetchInvites = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -40,13 +40,13 @@ const InvitationManagement = ({ serverId }) => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [serverId]);
 
     useEffect(() => {
-        if (serverId) {
+        if (serverId && canManageInvites) {
             fetchInvites();
         }
-    }, [serverId]);
+    }, [fetchInvites, canManageInvites, serverId]);
 
     // Create invitation
     const handleCreateInvite = async (e) => {
@@ -95,7 +95,7 @@ const InvitationManagement = ({ serverId }) => {
             setError("");
             setMessage("");
 
-            await revokeInvite(serverId, inviteId);
+            await revokeInvite(inviteId);
 
             setMessage("Invitation revoked successfully!");
 
@@ -117,6 +117,12 @@ const InvitationManagement = ({ serverId }) => {
 
     if (!serverId) {
         return <p>Please select a server first.</p>;
+    }
+
+    if (!canManageInvites) {
+        return (
+            <p>You need the Create Invites permission to manage invitations for this server.</p>
+        );
     }
 
     return (

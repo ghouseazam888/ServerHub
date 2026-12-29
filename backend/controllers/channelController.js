@@ -24,7 +24,11 @@ export const createChannelController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -47,7 +51,11 @@ export const getAllChannelsController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -69,7 +77,11 @@ export const getChannelByIdController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -93,7 +105,11 @@ export const updateChannelController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -115,7 +131,11 @@ export const deleteChannelController = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(400).json({
+        res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ||
+            error.message === "PRIVATE_CHANNEL_ACCESS_DENIED" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });

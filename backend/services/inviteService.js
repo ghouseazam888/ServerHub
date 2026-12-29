@@ -4,40 +4,13 @@ import crypto from "crypto";
 import Invite from "../models/Invite.js";
 import Server from "../models/serverModel.js";
 import ServerMember from "../models/serverMemberModel.js";
-
-
-// Check whether user can manage invitations
-const checkInvitePermission = async (serverId, userId) => {
-
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("Server not found");
-    }
-
-    // Server owner can manage invitations
-    if (server.owner.toString() === userId.toString()) {
-        return server;
-    }
-
-    // Check whether user is an admin
-    const member = await ServerMember.findOne({
-        server: serverId,
-        user: userId
-    });
-
-    if (!member || member.role !== "admin") {
-        throw new Error("You are not allowed to manage invitations");
-    }
-
-    return server;
-};
+import { requireServerPermission } from "./serverPermissionService.js";
 
 
 // 1. Generate invitation
 export const createInvite = async (serverId, userId, data) => {
 
-    await checkInvitePermission(serverId, userId);
+    await requireServerPermission(serverId, userId, "createInvites");
 
     const expiresInHours = data.expiresInHours ?? 168;
     const maxUses = data.maxUses ?? 0;
@@ -142,7 +115,7 @@ export const joinServerWithInvite = async (code, userId) => {
 // 3. Get all invitations of a server
 export const getServerInvites = async (serverId, userId) => {
 
-    await checkInvitePermission(serverId, userId);
+    await requireServerPermission(serverId, userId, "createInvites");
 
     const invites = await Invite.find({
         server: serverId
@@ -161,7 +134,7 @@ export const revokeInvite = async (inviteId, userId) => {
         throw new Error("Invitation not found");
     }
 
-    await checkInvitePermission(invite.server, userId);
+    await requireServerPermission(invite.server, userId, "createInvites");
 
     if (invite.isRevoked) {
         throw new Error("Invitation is already revoked");

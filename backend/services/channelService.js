@@ -1,150 +1,111 @@
-
-import Server from "../models/serverModel.js";
-import ServerMember from "../models/serverMemberModel.js";
 import Channel from "../models/Channel.js";
+import Role from "../models/Role.js";
+import {
+    canAccessPrivateChannel,
+    getServerPermissionContext,
+    requireChannelPermission,
+    requireServerPermission
+} from "./serverPermissionService.js";
+
+const validateAllowedRoles = async (allowedRoles, serverId) => {
+    if (!Array.isArray(allowedRoles) ||
+        allowedRoles.some((role) => typeof role !== "string")) {
+        throw new Error("Invalid allowed channel roles");
+    }
+
+    const customRoleIds = allowedRoles.filter(
+        (role) => !["owner", "admin", "member"].includes(role)
+    );
+
+    if (customRoleIds.some((roleId) => !/^[0-9a-fA-F]{24}$/.test(roleId))) {
+        throw new Error("Invalid allowed channel roles");
+    }
+
+    if (customRoleIds.length > 0) {
+        const matchingRoles = await Role.countDocuments({
+            server: serverId,
+            _id: { $in: customRoleIds }
+        });
+
+        if (matchingRoles !== new Set(customRoleIds).size) {
+            throw new Error("One or more channel roles do not belong to this server");
+        }
+    }
+};
 
 // CREATE CHANNEL
 export const createChannel = async (serverId, userId, data) => {
-
-    const server = await Server.findById(serverId);
-
-    if (!server) {
-        throw new Error("Server not found");
-    }
-
-    const member = await ServerMember.findOne({
-        server: serverId,
-        user: userId
-    });
-
-    if (!member) {
-        throw new Error("You are not a member of this server");
-    }
-
-    if (member.role !== "owner" && member.role !== "admin") {
-        throw new Error("Only server owner or admin can create channels");
-    }
+    await requireServerPermission(serverId, userId, "createChannels");
 
     if (!data.name || !data.name.trim()) {
         throw new Error("Channel name is required");
     }
 
     const type = data.type === "voice" ? "voice" : "text";
+    const allowedRoles = data.allowedRoles || [];
+    await validateAllowedRoles(allowedRoles, serverId);
 
-    const channel = await Channel.create({
+    return Channel.create({
         server: serverId,
         name: data.name,
         description: data.description || "",
         category: data.category || "General",
         type,
         isPrivate: data.isPrivate || false,
-        allowedRoles: data.allowedRoles || [],
+        allowedRoles,
         createdBy: userId
     });
-
-    return channel;
 };
-
 
 // GET ALL CHANNELS
-
 export const getAllChannels = async (serverId, userId) => {
-    const server = await Server.findById(serverId);
+    const context = await getServerPermissionContext(serverId, userId);
 
-    if (!server) {
-        throw new Error("Server not found");
+    if (!context.permissions.viewServer || !context.permissions.viewChannels) {
+        throw new Error("MISSING_PERMISSION:viewChannels");
     }
 
-    const member = await ServerMember.findOne({
-        server: serverId,
-        user: userId
-    });
-
-    if (!member) {
-        throw new Error("You are not a member of this server");
-    }
-
-    const isOwnerOrAdmin = ["owner", "admin"].includes(member.role);
-
-    let query = {
-        server: serverId
-    };
-
-    // Owner and admin can see every channel.
-    if (!isOwnerOrAdmin) {
-        query.$or = [
-            { isPrivate: false },
-            { allowedRoles: member.role },
-            { createdBy: userId }
-        ];
-    }
-
-    const channels = await Channel.find(query)
+    const channels = await Channel.find({ server: serverId })
         .sort({ createdAt: 1 });
 
-    return channels;
+    return channels.filter(
+        (channel) =>
+            !channel.isPrivate ||
+            canAccessPrivateChannel(channel, context, userId)
+    );
 };
-
-
 
 // GET CHANNEL BY ID
 export const getChannelById = async (channelId, userId) => {
-
-    const channel = await Channel.findById(channelId);
-
-    if (!channel) {
-        throw new Error("Channel not found");
-    }
-
-    const member = await ServerMember.findOne({
-        server: channel.server,
-        user: userId
-    });
-
-    if (!member) {
-        throw new Error("You are not a member of this server");
-    }
-
-    if (
-        channel.isPrivate &&
-        !channel.allowedRoles.includes(member.role) &&
-        channel.createdBy.toString() !== userId.toString()
-    ) {
-        throw new Error("You do not have permission to view this channel");
-    }
+    const { channel } = await requireChannelPermission(
+        channelId,
+        userId,
+        "viewChannels"
+    );
 
     return channel;
 };
 
-
 // UPDATE CHANNEL
 export const updateChannel = async (channelId, userId, data) => {
-
     const channel = await Channel.findById(channelId);
 
     if (!channel) {
         throw new Error("Channel not found");
     }
 
-    const member = await ServerMember.findOne({
-        server: channel.server,
-        user: userId
-    });
-
-    if (!member) {
-        throw new Error("You are not a member of this server");
-    }
-
-    if (member.role !== "owner" && member.role !== "admin") {
-        throw new Error("Only server owner or admin can update channels");
-    }
+    await requireServerPermission(
+        channel.server,
+        userId,
+        "manageChannels"
+    );
 
     if (data.name !== undefined) {
-        if (!data.name.trim()) {
+        if (typeof data.name !== "string" || !data.name.trim()) {
             throw new Error("Channel name cannot be empty");
         }
 
-        channel.name = data.name;
+        channel.name = data.name.trim();
     }
 
     if (data.description !== undefined) {
@@ -160,6 +121,7 @@ export const updateChannel = async (channelId, userId, data) => {
     }
 
     if (data.allowedRoles !== undefined) {
+        await validateAllowedRoles(data.allowedRoles, channel.server);
         channel.allowedRoles = data.allowedRoles;
     }
 
@@ -168,28 +130,19 @@ export const updateChannel = async (channelId, userId, data) => {
     return channel;
 };
 
-
 // DELETE CHANNEL
 export const deleteChannel = async (channelId, userId) => {
-
     const channel = await Channel.findById(channelId);
 
     if (!channel) {
         throw new Error("Channel not found");
     }
 
-    const member = await ServerMember.findOne({
-        server: channel.server,
-        user: userId
-    });
-
-    if (!member) {
-        throw new Error("You are not a member of this server");
-    }
-
-    if (member.role !== "owner" && member.role !== "admin") {
-        throw new Error("Only server owner or admin can delete channels");
-    }
+    await requireServerPermission(
+        channel.server,
+        userId,
+        "deleteChannels"
+    );
 
     await Channel.findByIdAndDelete(channelId);
 

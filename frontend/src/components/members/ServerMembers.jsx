@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 
 import {
     getServerMembers,
-    removeServerMember
+    removeServerMember,
+    setServerMemberRole
 } from "../../services/serverService";
 
 import {
@@ -24,6 +25,7 @@ const ServerMembers = ({ serverId, currentUser }) => {
     const [error, setError] = useState("");
     const [removingUserId, setRemovingUserId] = useState("");
     const [updatingRoleUserId, setUpdatingRoleUserId] = useState("");
+    const [updatingAdminUserId, setUpdatingAdminUserId] = useState("");
 
     // GET SERVER MEMBERS
     const fetchMembers = async () => {
@@ -96,6 +98,23 @@ const ServerMembers = ({ serverId, currentUser }) => {
         }
     };
 
+    const handleSetMemberRole = async (userId, role) => {
+        try {
+            setUpdatingAdminUserId(userId);
+            setError("");
+
+            await setServerMemberRole(serverId, userId, role);
+            await fetchMembers();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Failed to update administrator privileges."
+            );
+        } finally {
+            setUpdatingAdminUserId("");
+        }
+    };
+
     // ASSIGN CUSTOM ROLE
     const handleAssignRole = async (userId, roleId) => {
         if (!roleId) {
@@ -144,16 +163,20 @@ const ServerMembers = ({ serverId, currentUser }) => {
         (member) => member.user?._id === currentUser?._id
     );
 
-    const canManageRoles = ["owner", "admin"].includes(
-        currentMembership?.role
+    const canManageRoles = Boolean(
+        currentMembership?.permissions?.manageRoles
     );
 
     const isServerOwner = currentMembership?.role === "owner";
+    const canManageMembers = Boolean(
+        currentMembership?.permissions?.manageMembers
+    );
 
     const memberUser = {
         ...currentUser,
         isServerOwner,
-        canManageRoles
+        canManageRoles,
+        canManageMembers
     };
 
     return (
@@ -184,7 +207,9 @@ const ServerMembers = ({ serverId, currentUser }) => {
                 onRemove={handleRemoveMember}
                 onAssignRole={handleAssignRole}
                 onRemoveRole={handleRemoveRole}
+                onSetMemberRole={handleSetMemberRole}
                 updatingRoleUserId={updatingRoleUserId}
+                updatingAdminUserId={updatingAdminUserId}
                 removingUserId={removingUserId}
             />
 

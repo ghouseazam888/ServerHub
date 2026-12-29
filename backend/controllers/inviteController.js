@@ -24,7 +24,10 @@ export const createInviteController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -70,7 +73,10 @@ export const getServerInvitesController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });
@@ -92,7 +98,10 @@ export const revokeInviteController = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(400).json({
+        return res.status(
+            error.message.startsWith("MISSING_PERMISSION:") ||
+            error.message === "NOT_SERVER_MEMBER" ? 403 : 400
+        ).json({
             success: false,
             message: error.message
         });

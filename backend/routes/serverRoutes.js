@@ -10,6 +10,7 @@ import {
     leaveServer,
     getServerMembers,
     removeServerMember,
+    setServerMemberRole,
     deleteServer
 } from "../controllers/serverController.js";
 
@@ -33,6 +34,7 @@ router.get("/:serverId/members", getServerMembers);
 
 // Remove server member
 router.delete("/:serverId/members/:userId", removeServerMember);
+router.patch("/:serverId/members/:userId/role", setServerMemberRole);
 
 // Get server details
 router.get("/:serverId", getServerById);

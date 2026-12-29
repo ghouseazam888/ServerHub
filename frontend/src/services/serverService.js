@@ -41,3 +41,12 @@ export const removeServerMember = async (serverId, userId) => {
     );
     return response.data;
 };
+
+// Assign or revoke built-in administrator privileges (owner only)
+export const setServerMemberRole = async (serverId, userId, role) => {
+    const response = await API.patch(
+        `/servers/${serverId}/members/${userId}/role`,
+        { role }
+    );
+    return response.data;
+};

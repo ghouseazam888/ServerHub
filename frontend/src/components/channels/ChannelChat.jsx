@@ -2,9 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
+import ReportButton from "../reports/ReportButton";
 
 import {
-    getChannelMessages
+    getChannelMessages,
+    deleteMessage
 } from "../../services/messageService";
 
 // Format message time
@@ -39,13 +41,19 @@ const formatChatDate = (date) => {
     });
 };
 
-const ChannelChat = ({ channel, user }) => {
+const ChannelChat = ({
+    channel,
+    user,
+    canManageMessages = false,
+    canSendMessages = true
+}) => {
 
     const [messages, setMessages] = useState([]);
     const [content, setContent] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [isTyping, setIsTyping] = useState(false);
+    const [deletingMessageId, setDeletingMessageId] = useState("");
     const typingTimeout = useRef(null);
     const remoteTypingTimeout = useRef(null);
 
@@ -79,6 +87,17 @@ const ChannelChat = ({ channel, user }) => {
             }
         };
 
+        const handleMessageDeleted = ({ messageId, channelId: deletedChannelId }) => {
+            if (
+                active &&
+                String(deletedChannelId) === String(channelId)
+            ) {
+                setMessages((previous) =>
+                    previous.filter((message) => message._id !== messageId)
+                );
+            }
+        };
+
         const handleUserTyping = (data) => {
             if (!active || String(data.channelId) !== String(channelId)) {
                 return;
@@ -108,6 +127,7 @@ const ChannelChat = ({ channel, user }) => {
 
         socket.on("new_channel_message", handleNewMessage);
         socket.on("socket_error", handleSocketError);
+        socket.on("channel_message_deleted", handleMessageDeleted);
         socket.on("user_typing", handleUserTyping);
         socket.on("connect", joinChannel);
 
@@ -154,6 +174,7 @@ const ChannelChat = ({ channel, user }) => {
 
             socket.off("new_channel_message", handleNewMessage);
             socket.off("socket_error", handleSocketError);
+            socket.off("channel_message_deleted", handleMessageDeleted);
             socket.off("user_typing", handleUserTyping);
             socket.off("connect", joinChannel);
 
@@ -208,7 +229,7 @@ const ChannelChat = ({ channel, user }) => {
 
         event.preventDefault();
 
-        if (!content.trim() || !channel?._id) return;
+        if (!canSendMessages || !content.trim() || !channel?._id) return;
 
         if (!socket.connected) {
             setError("Socket is not connected. Please try again.");
@@ -227,6 +248,24 @@ const ChannelChat = ({ channel, user }) => {
 
         setContent("");
         setError("");
+    };
+
+    const handleDeleteMessage = async (messageId) => {
+        try {
+            setDeletingMessageId(messageId);
+            setError("");
+            await deleteMessage(messageId);
+            setMessages((previous) =>
+                previous.filter((message) => message._id !== messageId)
+            );
+        } catch (deleteError) {
+            setError(
+                deleteError.response?.data?.message ||
+                "Failed to delete message."
+            );
+        } finally {
+            setDeletingMessageId("");
+        }
     };
 
     if (!channel) {
@@ -331,6 +370,26 @@ const ChannelChat = ({ channel, user }) => {
 
                                         </div>
 
+                                        {(isOwnMessage || canManageMessages) && (
+                                            <button
+                                                type="button"
+                                                className="delete-message-button"
+                                                disabled={deletingMessageId === message._id}
+                                                onClick={() => handleDeleteMessage(message._id)}
+                                            >
+                                                {deletingMessageId === message._id
+                                                    ? "Deleting..."
+                                                    : "Delete"}
+                                            </button>
+                                        )}
+
+                                        {!isOwnMessage && (
+                                            <ReportButton
+                                                targetType="message"
+                                                targetId={message._id}
+                                            />
+                                        )}
+
                                     </div>
 
                                 </div>
@@ -359,10 +418,11 @@ const ChannelChat = ({ channel, user }) => {
             )}
 
             {/* Message Input */}
-            <form
-                className="direct-message-form"
-                onSubmit={handleSendMessage}
-            >
+            {canSendMessages ? (
+                <form
+                    className="direct-message-form"
+                    onSubmit={handleSendMessage}
+                >
 
                 <input
                     type="text"
@@ -378,7 +438,10 @@ const ChannelChat = ({ channel, user }) => {
                     Send
                 </button>
 
-            </form>
+                </form>
+            ) : (
+                <p>You do not have permission to send messages in this channel.</p>
+            )}
 
         </div>
     );

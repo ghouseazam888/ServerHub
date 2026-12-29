@@ -8,6 +8,7 @@ import {
 
 const ServerDetails = ({
     server,
+    canEdit = false,
     canDelete,
     onBack,
     onDeleted,
@@ -158,12 +159,14 @@ const ServerDetails = ({
                         </div>
 
                         <div className="server-settings-actions">
-                            <button
-                                className="btn btn-primary"
-                                onClick={() => setIsEditing(true)}
-                            >
-                                Edit Server
-                            </button>
+                            {canEdit && (
+                                <button
+                                    className="btn btn-primary"
+                                    onClick={() => setIsEditing(true)}
+                                >
+                                    Edit Server
+                                </button>
+                            )}
 
                             {canDelete && (
                                 <button

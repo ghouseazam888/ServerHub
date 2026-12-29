@@ -1,5 +1,8 @@
 
 import User from "../models/userModel.js";
+import {
+    synchronizeServerSocketAccess
+} from "../services/socketPermissionService.js";
 
 import {
     createServer as createServerService,
@@ -10,6 +13,7 @@ import {
     leaveServer as leaveServerService,
     getServerMembers as getServerMembersService,
     removeServerMember as removeServerMemberService,
+    setServerMemberRole as setServerMemberRoleService,
     deleteServer as deleteServerService
 } from "../services/serverService.js";
 
@@ -144,6 +148,7 @@ export const getServerById = async (req, res) => {
         return res.status(200).json({
             success: true,
             role: result.membership.role,
+            permissions: result.permissions,
             server: result.server
         });
 
@@ -159,6 +164,13 @@ export const getServerById = async (req, res) => {
             return res.status(403).json({
                 success: false,
                 message: "You are not a member of this server"
+            });
+        }
+
+        if (error.message.startsWith("MISSING_PERMISSION:")) {
+            return res.status(403).json({
+                success: false,
+                message: "You do not have permission to view this server"
             });
         }
 
@@ -208,10 +220,11 @@ export const updateServer = async (req, res) => {
             });
         }
 
-        if (error.message === "NOT_AUTHORIZED") {
+        if (error.message === "NOT_AUTHORIZED" ||
+            error.message.startsWith("MISSING_PERMISSION:")) {
             return res.status(403).json({
                 success: false,
-                message: "Only server owner or admin can update this server"
+                message: "You do not have permission to update this server"
             });
         }
 
@@ -304,6 +317,13 @@ export const getServerMembers = async (req, res) => {
             });
         }
 
+        if (error.message.startsWith("MISSING_PERMISSION:")) {
+            return res.status(403).json({
+                success: false,
+                message: "You do not have permission to view server members"
+            });
+        }
+
         console.log("Get server members error:", error);
 
         return res.status(500).json({
@@ -333,23 +353,16 @@ export const removeServerMember = async (req, res) => {
         if (io) {
             const roomName = `server:${serverId}`;
 
-            // Notify all connected members
             io.to(roomName).emit("member_removed", {
                 userId: targetUserId,
                 serverId
             });
-
-            // Remove the target user's sockets from the server room
-            const sockets = await io.in(roomName).fetchSockets();
-
-            for (const socket of sockets) {
-                if (
-                    String(socket.data.userId) ===
-                    String(targetUserId)
-                ) {
-                    await socket.leave(roomName);
-                }
-            }
+            await synchronizeServerSocketAccess(
+                io,
+                serverId,
+                targetUserId,
+                true
+            );
         }
 
         return res.status(200).json({
@@ -372,10 +385,11 @@ export const removeServerMember = async (req, res) => {
             });
         }
 
-        if (error.message === "NOT_AUTHORIZED") {
+        if (error.message === "NOT_AUTHORIZED" ||
+            error.message.startsWith("MISSING_PERMISSION:")) {
             return res.status(403).json({
                 success: false,
-                message: "Only server owner or admin can remove members"
+                message: "You do not have permission to manage this member"
             });
         }
 
@@ -409,6 +423,70 @@ export const removeServerMember = async (req, res) => {
     }
 };
 
+// PATCH /api/servers/:serverId/members/:userId/role
+export const setServerMemberRole = async (req, res) => {
+    try {
+        const { serverId, userId: targetUserId } = req.params;
+        const membership = await setServerMemberRoleService(
+            serverId,
+            req.user.userId,
+            targetUserId,
+            req.body.role
+        );
+
+        const io = req.app.get("io");
+        if (io) {
+            io.to(`server:${serverId}`).emit("member_role_updated", {
+                serverId,
+                userId: targetUserId,
+                role: membership.role
+            });
+            await synchronizeServerSocketAccess(
+                io,
+                serverId,
+                targetUserId
+            );
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Member role updated successfully",
+            role: membership.role
+        });
+    } catch (error) {
+        if (error.message === "SERVER_NOT_FOUND") {
+            return res.status(404).json({
+                success: false,
+                message: "Server not found"
+            });
+        }
+
+        if (error.message === "TARGET_NOT_MEMBER") {
+            return res.status(404).json({
+                success: false,
+                message: "Target user is not a member of this server"
+            });
+        }
+
+        if (
+            error.message === "NOT_AUTHORIZED" ||
+            error.message === "CANNOT_CHANGE_OWNER_ROLE"
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the server owner can change administrator privileges"
+            });
+        }
+
+        return res.status(400).json({
+            success: false,
+            message: error.message === "INVALID_MEMBER_ROLE"
+                ? "Role must be admin or member"
+                : "Failed to update member role"
+        });
+    }
+};
+
 
 // DELETE /api/servers/:serverId
 export const deleteServer = async (req, res) => {
@@ -434,7 +512,7 @@ export const deleteServer = async (req, res) => {
         if (error.message === "NOT_AUTHORIZED") {
             return res.status(403).json({
                 success: false,
-                message: "Only the server owner or an admin can delete this server"
+                message: "Only the server owner can delete this server"
             });
         }
 

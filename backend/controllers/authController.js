@@ -16,10 +16,25 @@ import {
     setAuthCookies,
     clearAuthCookies
 } from "../utils/cookieUtils.js";
+import { getPlatformSettings } from "../services/platformSettingsService.js";
+import { isSystemAdminEmail } from "../utils/systemAdmin.js";
+
+const serializeUser = (user) => ({
+    ...user.toObject(),
+    isSystemAdmin: isSystemAdminEmail(user.email)
+});
 
 // REGISTER
 export const register = async (req, res) => {
     try {
+        const settings = await getPlatformSettings();
+        if (!settings.registrationEnabled) {
+            return res.status(403).json({
+                success: false,
+                message: "New registrations are currently disabled."
+            });
+        }
+
         const user = await registerUser(req.body);
 
         const accessToken = generateAccessToken(user);
@@ -30,7 +45,7 @@ export const register = async (req, res) => {
         return res.status(201).json({
             success: true,
             message: "User registered successfully",
-            user
+            user: serializeUser(user)
         });
 
     } catch (error) {
@@ -62,7 +77,7 @@ export const login = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Login successful",
-            user
+            user: serializeUser(user)
         });
 
     } catch (error) {
@@ -90,7 +105,7 @@ export const getMe = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            user
+            user: serializeUser(user)
         });
 
     } catch (error) {

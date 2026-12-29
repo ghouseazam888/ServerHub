@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import ReportButton from "../reports/ReportButton";
 
 const MemberCard = ({
     member,
@@ -9,7 +10,9 @@ const MemberCard = ({
     onRemove,
     onAssignRole,
     onRemoveRole,
+    onSetMemberRole,
     updatingRoleUserId,
+    updatingAdminUserId,
     removingUserId
 }) => {
     const [selectedRoleId, setSelectedRoleId] = useState("");
@@ -19,7 +22,7 @@ const MemberCard = ({
     const isSelf = currentUser?._id === user?._id;
 
     const canRemove =
-        currentUser?.isServerOwner &&
+        currentUser?.canManageMembers &&
         !isSelf &&
         member.role !== "owner";
 
@@ -29,6 +32,7 @@ const MemberCard = ({
         member.role !== "owner";
 
     const isUpdatingRole = updatingRoleUserId === user?._id;
+    const isUpdatingAdmin = updatingAdminUserId === user?._id;
 
     const assignedRoles = member.roles || [];
 
@@ -114,6 +118,28 @@ const MemberCard = ({
 
                 <p>Joined: {formatDate(member.joinedAt)}</p>
 
+                {currentUser?.isServerOwner &&
+                    !isSelf &&
+                    member.role !== "owner" && (
+                        <button
+                            type="button"
+                            className="member-admin-button"
+                            disabled={isUpdatingAdmin}
+                            onClick={() =>
+                                onSetMemberRole(
+                                    user._id,
+                                    member.role === "admin" ? "member" : "admin"
+                                )
+                            }
+                        >
+                            {isUpdatingAdmin
+                                ? "Updating..."
+                                : member.role === "admin"
+                                    ? "Remove Administrator"
+                                    : "Make Administrator"}
+                        </button>
+                    )}
+
                 {canManageRoles && (
                     <div className="assign-role-controls">
 
@@ -158,6 +184,13 @@ const MemberCard = ({
                             ? "Removing..."
                             : "Remove Member"}
                     </button>
+                )}
+
+                {!isSelf && (
+                    <ReportButton
+                        targetType="user"
+                        targetId={user._id}
+                    />
                 )}
 
             </div>

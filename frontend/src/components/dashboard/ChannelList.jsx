@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ReportButton from "../reports/ReportButton";
 
 const ChannelList = ({
     channels,
@@ -7,7 +8,9 @@ const ChannelList = ({
     onChannelClick,
     onEditChannel,
     onDeleteChannel,
-    selectedChannelId
+    selectedChannelId,
+    canEditChannels = false,
+    canDeleteChannels = false
 }) => {
     const [editingChannelId, setEditingChannelId] = useState("");
     const [editName, setEditName] = useState("");
@@ -128,6 +131,10 @@ const ChannelList = ({
                             />
                         </label>
                         <div className="channel-card-actions">
+                            <ReportButton
+                                targetType="channel"
+                                targetId={channel._id}
+                            />
                             <button
                                 type="submit"
                                 className="edit-channel-button"
@@ -188,27 +195,33 @@ const ChannelList = ({
                                 </button>
                             </div>
                         ) : (
-                            <div className="channel-card-actions">
-                                <button
-                                    type="button"
-                                    className="edit-channel-button"
-                                    onClick={(event) => startEditing(event, channel)}
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    type="button"
-                                    className="delete-channel-button"
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        setActionError("");
-                                        setEditingChannelId("");
-                                        setConfirmDeleteId(channel._id);
-                                    }}
-                                >
-                                    Delete
-                                </button>
-                            </div>
+                            (canEditChannels || canDeleteChannels) && (
+                                <div className="channel-card-actions">
+                                    {canEditChannels && (
+                                        <button
+                                            type="button"
+                                            className="edit-channel-button"
+                                            onClick={(event) => startEditing(event, channel)}
+                                        >
+                                            Edit
+                                        </button>
+                                    )}
+                                    {canDeleteChannels && (
+                                        <button
+                                            type="button"
+                                            className="delete-channel-button"
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                setActionError("");
+                                                setEditingChannelId("");
+                                                setConfirmDeleteId(channel._id);
+                                            }}
+                                        >
+                                            Delete
+                                        </button>
+                                    )}
+                                </div>
+                            )
                         )}
                     </>
                 )}

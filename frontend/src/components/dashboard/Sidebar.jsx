@@ -4,9 +4,7 @@ const menuItems = [
     { name: "My Servers", icon: "🖥️" },
     { name: "Create Server", icon: "➕" },
     { name: "Members", icon: "👥" },
-    { name: "Channels", icon: "💬" },
     { name: "Direct Messages", icon: "✉️" },
-    { name: "Roles & Permissions", icon: "🛡️" },
     { name: "Invitations", icon: "🔗" },
     { name: "Join Server", icon: "➕" },
     { name: "Notifications", icon: "🔔" },
@@ -15,6 +13,9 @@ const menuItems = [
 ];
 
 const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
+    const visibleMenuItems = user?.isSystemAdmin
+        ? [...menuItems, { name: "System Administrator", icon: "🛠️" }]
+        : menuItems;
 
     return (
         <aside className="sidebar">
@@ -35,7 +36,7 @@ const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
                     WORKSPACE
                 </p>
 
-                {menuItems.map((item) => (
+                {visibleMenuItems.map((item) => (
 
                     <button
                         key={item.name}

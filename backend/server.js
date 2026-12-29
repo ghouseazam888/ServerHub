@@ -17,6 +17,9 @@ import messageRoutes from "./routes/messageRoutes.js";
 import roleRoutes from "./routes/roleRoutes.js";
 import inviteRoutes from "./routes/inviteRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import systemAdminRoutes from "./routes/systemAdminRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
+import { blockDuringMaintenance } from "./middleware/maintenanceMiddleware.js";
 
 dotenv.config();
 
@@ -26,10 +29,13 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use(cors(getCorsOptions()));
+app.use("/api", blockDuringMaintenance);
 
 // REST API routes
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/system-admin", systemAdminRoutes);
+app.use("/api/reports", reportRoutes);
 app.use("/api/servers", serverRoutes);
 app.use("/api", channelRoutes);
 app.use("/api", messageRoutes);
