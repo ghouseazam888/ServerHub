@@ -2320,6 +2320,20 @@ select:focus-visible {
     box-shadow: 0 16px 36px rgba(1, 9, 25, 0.22) !important;
 }
 
+.system-administrator-badge {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 10px;
+    padding: 5px 9px;
+    border: 1px solid rgba(244, 195, 74, 0.48);
+    border-radius: 999px;
+    color: #ffdf88;
+    background: rgba(133, 87, 12, 0.28);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
 .dashboard-layout .dashboard-stats > *,
 .dashboard-layout .stats-grid > *,
 .dashboard-layout .stat-card,

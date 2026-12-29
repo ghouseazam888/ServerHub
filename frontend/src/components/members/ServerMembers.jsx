@@ -3,29 +3,21 @@ import { useEffect, useState } from "react";
 
 import {
     getServerMembers,
-    removeServerMember,
-    setServerMemberRole
+    removeServerMember
 } from "../../services/serverService";
 
-import {
-    getServerRoles,
-    assignRole,
-    removeRole
-} from "../../services/roleService";
+import { removeRole } from "../../services/roleService";
 
 import MemberList from "./MemberList";
 
 const ServerMembers = ({ serverId, currentUser }) => {
     const [members, setMembers] = useState([]);
-    const [roles, setRoles] = useState([]);
-
     const [loading, setLoading] = useState(true);
-    const [rolesLoading, setRolesLoading] = useState(true);
 
     const [error, setError] = useState("");
     const [removingUserId, setRemovingUserId] = useState("");
     const [updatingRoleUserId, setUpdatingRoleUserId] = useState("");
-    const [updatingAdminUserId, setUpdatingAdminUserId] = useState("");
+    const [memberToRemove, setMemberToRemove] = useState(null);
 
     // GET SERVER MEMBERS
     const fetchMembers = async () => {
@@ -45,48 +37,28 @@ const ServerMembers = ({ serverId, currentUser }) => {
         }
     };
 
-    // GET SERVER ROLES
-    const fetchRoles = async () => {
-        try {
-            setRolesLoading(true);
-
-            const response = await getServerRoles(serverId);
-            setRoles(response.roles || []);
-        } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                "Failed to load server roles."
-            );
-        } finally {
-            setRolesLoading(false);
-        }
-    };
-
-    // LOAD MEMBERS AND ROLES
+    // LOAD MEMBERS
     useEffect(() => {
         if (serverId) {
             fetchMembers();
-            fetchRoles();
         } else {
             setLoading(false);
-            setRolesLoading(false);
             setError("Server ID is missing.");
         }
     }, [serverId]);
 
     // REMOVE SERVER MEMBER
-    const handleRemoveMember = async (userId) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to remove this member?"
-        );
+    const handleRemoveMember = (userId, userName) => {
+        setMemberToRemove({ userId, userName });
+    };
 
-        if (!confirmed) return;
-
+    const confirmRemoveMember = async () => {
+        if (!memberToRemove) return;
         try {
-            setRemovingUserId(userId);
+            setRemovingUserId(memberToRemove.userId);
             setError("");
 
-            await removeServerMember(serverId, userId);
+            await removeServerMember(serverId, memberToRemove.userId);
             await fetchMembers();
         } catch (err) {
             setError(
@@ -95,49 +67,22 @@ const ServerMembers = ({ serverId, currentUser }) => {
             );
         } finally {
             setRemovingUserId("");
+            setMemberToRemove(null);
         }
     };
 
-    const handleSetMemberRole = async (userId, role) => {
-        try {
-            setUpdatingAdminUserId(userId);
-            setError("");
+    useEffect(() => {
+        if (!memberToRemove) return undefined;
 
-            await setServerMemberRole(serverId, userId, role);
-            await fetchMembers();
-        } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                "Failed to update administrator privileges."
-            );
-        } finally {
-            setUpdatingAdminUserId("");
-        }
-    };
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape" && !removingUserId) {
+                setMemberToRemove(null);
+            }
+        };
 
-    // ASSIGN CUSTOM ROLE
-    const handleAssignRole = async (userId, roleId) => {
-        if (!roleId) {
-            setError("Please select a role.");
-            return;
-        }
-
-        try {
-            setUpdatingRoleUserId(userId);
-            setError("");
-
-            await assignRole(serverId, userId, roleId);
-
-            await fetchMembers();
-        } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                "Failed to assign role."
-            );
-        } finally {
-            setUpdatingRoleUserId("");
-        }
-    };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [memberToRemove, removingUserId]);
 
     // REMOVE CUSTOM ROLE
     const handleRemoveRole = async (userId, roleId) => {
@@ -199,19 +144,65 @@ const ServerMembers = ({ serverId, currentUser }) => {
 
             <MemberList
                 members={members}
-                roles={roles}
                 loading={loading}
                 error=""
-                rolesLoading={rolesLoading}
                 currentUser={memberUser}
                 onRemove={handleRemoveMember}
-                onAssignRole={handleAssignRole}
                 onRemoveRole={handleRemoveRole}
-                onSetMemberRole={handleSetMemberRole}
                 updatingRoleUserId={updatingRoleUserId}
-                updatingAdminUserId={updatingAdminUserId}
                 removingUserId={removingUserId}
             />
+
+            {memberToRemove && (
+                <div
+                    className="system-admin-modal-backdrop"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !removingUserId) {
+                            setMemberToRemove(null);
+                        }
+                    }}
+                >
+                    <section
+                        className="system-admin-confirm-dialog"
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="remove-member-confirm-title"
+                        aria-describedby="remove-member-confirm-description"
+                    >
+                        <div
+                            className="system-admin-confirm-icon"
+                            aria-hidden="true"
+                        >
+                            !
+                        </div>
+                        <h2 id="remove-member-confirm-title">
+                            Remove this member?
+                        </h2>
+                        <p id="remove-member-confirm-description">
+                            {memberToRemove.userName} will lose access to this server.
+                        </p>
+                        <div className="system-admin-confirm-actions">
+                            <button
+                                type="button"
+                                className="system-admin-confirm-cancel"
+                                onClick={() => setMemberToRemove(null)}
+                                disabled={Boolean(removingUserId)}
+                                autoFocus
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className="system-admin-confirm-button is-danger"
+                                onClick={confirmRemoveMember}
+                                disabled={Boolean(removingUserId)}
+                            >
+                                {removingUserId ? "Removing..." : "Remove Member"}
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
 
         </div>
     );

@@ -1,6 +1,7 @@
 
 import Server from "../models/serverModel.js";
 import ServerMember from "../models/serverMemberModel.js";
+import { isSystemAdminEmail } from "../utils/systemAdmin.js";
 import {
     getEffectiveServerPermissions,
     getServerPermissionContext,
@@ -218,7 +219,10 @@ export const getServerMembers = async (serverId, userId) => {
                 membership.user._id
             ),
             joinedAt: membership.joinedAt,
-            user: membership.user
+            user: {
+                ...membership.user.toObject(),
+                isSystemAdmin: isSystemAdminEmail(membership.user.email)
+            }
         }));
 };
 

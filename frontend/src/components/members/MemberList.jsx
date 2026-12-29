@@ -3,17 +3,12 @@ import MemberCard from "./MemberCard";
 
 const MemberList = ({
     members,
-    roles,
     loading,
     error,
-    rolesLoading,
     currentUser,
     onRemove,
-    onAssignRole,
     onRemoveRole,
-    onSetMemberRole,
     updatingRoleUserId,
-    updatingAdminUserId,
     removingUserId
 }) => {
 
@@ -40,15 +35,10 @@ const MemberList = ({
                 <MemberCard
                     key={member.membershipId}
                     member={member}
-                    roles={roles}
-                    rolesLoading={rolesLoading}
                     currentUser={currentUser}
                     onRemove={onRemove}
-                    onAssignRole={onAssignRole}
                     onRemoveRole={onRemoveRole}
-                    onSetMemberRole={onSetMemberRole}
                     updatingRoleUserId={updatingRoleUserId}
-                    updatingAdminUserId={updatingAdminUserId}
                     removingUserId={removingUserId}
                 />
             ))}

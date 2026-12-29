@@ -5,8 +5,7 @@ import socket from "../../socket/socket";
 import ReportButton from "../reports/ReportButton";
 
 import {
-    getChannelMessages,
-    deleteMessage
+    getChannelMessages
 } from "../../services/messageService";
 
 // Format message time
@@ -44,7 +43,6 @@ const formatChatDate = (date) => {
 const ChannelChat = ({
     channel,
     user,
-    canManageMessages = false,
     canSendMessages = true
 }) => {
 
@@ -53,7 +51,6 @@ const ChannelChat = ({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [isTyping, setIsTyping] = useState(false);
-    const [deletingMessageId, setDeletingMessageId] = useState("");
     const typingTimeout = useRef(null);
     const remoteTypingTimeout = useRef(null);
 
@@ -250,24 +247,6 @@ const ChannelChat = ({
         setError("");
     };
 
-    const handleDeleteMessage = async (messageId) => {
-        try {
-            setDeletingMessageId(messageId);
-            setError("");
-            await deleteMessage(messageId);
-            setMessages((previous) =>
-                previous.filter((message) => message._id !== messageId)
-            );
-        } catch (deleteError) {
-            setError(
-                deleteError.response?.data?.message ||
-                "Failed to delete message."
-            );
-        } finally {
-            setDeletingMessageId("");
-        }
-    };
-
     if (!channel) {
         return <p>Select a channel to start chatting.</p>;
     }
@@ -369,19 +348,6 @@ const ChannelChat = ({
                                             )}
 
                                         </div>
-
-                                        {(isOwnMessage || canManageMessages) && (
-                                            <button
-                                                type="button"
-                                                className="delete-message-button"
-                                                disabled={deletingMessageId === message._id}
-                                                onClick={() => handleDeleteMessage(message._id)}
-                                            >
-                                                {deletingMessageId === message._id
-                                                    ? "Deleting..."
-                                                    : "Delete"}
-                                            </button>
-                                        )}
 
                                         {!isOwnMessage && (
                                             <ReportButton
