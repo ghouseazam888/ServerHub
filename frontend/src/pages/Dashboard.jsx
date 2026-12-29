@@ -866,6 +866,7 @@ if (
                 user={user}
                 activeMenu={activeMenu}
                 setActiveMenu={handleMenuChange}
+                onLogout={handleLogout}
             />
 
             <main className="dashboard-main">

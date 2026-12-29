@@ -1,4 +1,6 @@
 
+import UserAvatar from "./UserAvatar";
+
 const menuItems = [
     { name: "Dashboard", icon: "🏠" },
     { name: "My Servers", icon: "🖥️" },
@@ -11,7 +13,7 @@ const menuItems = [
     { name: "User Settings", icon: "⚙️" }
 ];
 
-const Sidebar = ({ user, activeMenu, setActiveMenu }) => {
+const Sidebar = ({ user, activeMenu, setActiveMenu, onLogout }) => {
     return (
         <aside className="sidebar">
 
@@ -60,9 +62,7 @@ const Sidebar = ({ user, activeMenu, setActiveMenu }) => {
 
                 <div className="sidebar-user">
 
-                    <div className="user-avatar">
-                        {user?.name?.charAt(0).toUpperCase()}
-                    </div>
+                    <UserAvatar user={user} />
 
                     <div className="sidebar-user-info sidebar-text">
 
@@ -73,6 +73,16 @@ const Sidebar = ({ user, activeMenu, setActiveMenu }) => {
                     </div>
 
                 </div>
+
+                <button
+                    type="button"
+                    className="logout-button"
+                    onClick={onLogout}
+                    title="Logout"
+                >
+                    <span className="logout-icon">↪</span>
+                    <span className="sidebar-text">Logout</span>
+                </button>
 
             </div>
 

@@ -772,6 +772,8 @@ select:focus-visible {
 }
 
 .dashboard-layout .sidebar .user-avatar {
+    position: relative;
+    overflow: hidden;
     width: 36px;
     height: 36px;
     min-width: 36px;
@@ -845,7 +847,8 @@ select:focus-visible {
     font-size: 13px;
 }
 
-.dashboard-layout .top-header .user-avatar img {
+.dashboard-layout .top-header .user-avatar img,
+.dashboard-layout .sidebar .user-avatar img {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1851,6 +1854,32 @@ select:focus-visible {
     justify-content: flex-end;
     gap: 7px;
     margin-top: 7px;
+}
+
+.direct-message-item.own-message .message-actions {
+    max-height: 0;
+    margin-top: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: max-height 140ms ease, margin-top 140ms ease, opacity 140ms ease;
+}
+
+.direct-message-item.own-message:hover .message-actions,
+.direct-message-item.own-message:focus-within .message-actions {
+    max-height: 48px;
+    margin-top: 7px;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .direct-message-item.own-message .message-actions {
+        max-height: 48px;
+        margin-top: 7px;
+        opacity: 1;
+        pointer-events: auto;
+    }
 }
 
 .message-actions button,
