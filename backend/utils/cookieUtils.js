@@ -2,10 +2,14 @@ import * as dotenv from "dotenv";
 
 dotenv.config();
 
+const secureCookies =
+    process.env.COOKIE_SECURE === "true" ||
+    process.env.NODE_ENV === "production";
+
 const cookieOptions = {
     httpOnly: true,
-    secure: process.env.COOKIE_SECURE === "true",
-    sameSite: "lax",
+    secure: secureCookies,
+    sameSite: secureCookies ? "none" : "lax",
     path: "/"
 };
 

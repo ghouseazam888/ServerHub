@@ -7,6 +7,7 @@ import * as dotenv from "dotenv";
 
 import connectDB from "./config/db.js";
 import initSocket from "./config/socket.js";
+import { getCorsOptions } from "./config/corsConfig.js";
 
 import userRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -24,10 +25,7 @@ const app = express();
 app.use(express.json());
 app.use(cookieParser());
 
-app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true
-}));
+app.use(cors(getCorsOptions()));
 
 // REST API routes
 app.use("/api/users", userRoutes);

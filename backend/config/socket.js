@@ -3,9 +3,11 @@ import { Server } from "socket.io";
 import mongoose from "mongoose";
 
 import { verifyAccessToken } from "../utils/tokenUtils.js";
+import { getCorsOptions } from "./corsConfig.js";
 import ServerMember from "../models/serverMemberModel.js";
 import Channel from "../models/Channel.js";
 import Conversation from "../models/Conversation.js";
+import User from "../models/userModel.js";
 
 import {
     sendChannelMessage,
@@ -43,10 +45,7 @@ const getAccessToken = (cookieHeader) => {
 const initSocket = (httpServer) => {
 
     const io = new Server(httpServer, {
-        cors: {
-            origin: "http://localhost:5173",
-            credentials: true
-        }
+        cors: getCorsOptions()
     });
 
     // SOCKET AUTHENTICATION
@@ -302,19 +301,33 @@ console.log("Socket rooms:", [...socket.rooms]);
                     }
                 }
 
+                const user = await User.findById(socket.userId)
+                    .select("name username profileImage")
+                    .lean();
+                socket.data.displayName =
+                    user?.name || user?.username || "Member";
+                socket.data.profileImage = user?.profileImage || "";
+
                 const roomName = `voice:${channelId}`;
                 await socket.join(roomName);
 
                 const sockets = await io.in(roomName).fetchSockets();
                 const participants = sockets
-                    .map((voiceSocket) => voiceSocket.id)
-                    .filter((socketId) => socketId !== socket.id);
+                    .filter((voiceSocket) => voiceSocket.id !== socket.id)
+                    .map((voiceSocket) => ({
+                        socketId: voiceSocket.id,
+                        userId: voiceSocket.data.userId,
+                        name: voiceSocket.data.displayName || "Member",
+                        profileImage: voiceSocket.data.profileImage || ""
+                    }));
 
                 socket.emit("voice_joined", { channelId, participants });
                 socket.to(roomName).emit("voice_participant_joined", {
                     channelId,
                     socketId: socket.id,
-                    userId: socket.userId
+                    userId: socket.userId,
+                    name: socket.data.displayName,
+                    profileImage: socket.data.profileImage
                 });
             } catch (error) {
                 socket.emit("socket_error", {
