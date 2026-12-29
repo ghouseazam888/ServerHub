@@ -2702,6 +2702,11 @@ select:focus-visible {
     color: #e8f1ff;
 }
 
+.dashboard-layout.system-admin-only .dashboard-main {
+    width: 100%;
+    margin-left: 0;
+}
+
 .system-admin-header {
     display: flex;
     align-items: center;

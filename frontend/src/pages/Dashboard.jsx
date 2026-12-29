@@ -879,15 +879,20 @@ if (
         );
     };
 
-    return (
-        <div className="dashboard-layout">
+    const isSystemAdminPage =
+        user?.isSystemAdmin && activeMenu === "System Administrator";
 
-            <Sidebar
-                user={user}
-                activeMenu={activeMenu}
-                setActiveMenu={handleMenuChange}
-                onLogout={handleLogout}
-            />
+    return (
+        <div className={`dashboard-layout${isSystemAdminPage ? " system-admin-only" : ""}`}>
+
+            {!isSystemAdminPage && (
+                <Sidebar
+                    user={user}
+                    activeMenu={activeMenu}
+                    setActiveMenu={handleMenuChange}
+                    onLogout={handleLogout}
+                />
+            )}
 
             <main className="dashboard-main">
 
