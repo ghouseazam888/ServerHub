@@ -1,0 +1,245 @@
+
+import {
+    getChannelMessages,
+    sendChannelMessage,
+    editMessage,
+    deleteMessage,
+    getConversations,
+    createOrGetConversation,
+    getDirectMessages,
+    sendDirectMessage
+} from "../services/messageService.js";
+
+import Conversation from "../models/Conversation.js";
+
+import {
+    createNotification
+} from "../services/notificationService.js";
+
+
+// 1. GET CHANNEL MESSAGES
+export const getChannelMessagesController = async (req, res) => {
+    try {
+        const messages = await getChannelMessages(
+            req.params.id,
+            req.user.userId
+        );
+
+        res.status(200).json({
+            success: true,
+            count: messages.length,
+            messages
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 2. SEND CHANNEL MESSAGE
+export const sendChannelMessageController = async (req, res) => {
+    try {
+        const message = await sendChannelMessage(
+            req.params.id,
+            req.user.userId,
+            req.body.content
+        );
+
+        res.status(201).json({
+            success: true,
+            message: "Message sent successfully",
+            data: message
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 3. EDIT MESSAGE
+export const editMessageController = async (req, res) => {
+    try {
+        const message = await editMessage(
+            req.params.id,
+            req.user.userId,
+            req.body.content
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Message updated successfully",
+            data: message
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 4. DELETE MESSAGE
+export const deleteMessageController = async (req, res) => {
+    try {
+        await deleteMessage(
+            req.params.id,
+            req.user.userId
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Message deleted successfully"
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 5. GET CONVERSATIONS
+export const getConversationsController = async (req, res) => {
+    try {
+        const conversations = await getConversations(
+            req.user.userId
+        );
+
+        res.status(200).json({
+            success: true,
+            count: conversations.length,
+            conversations
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 6. CREATE OR GET CONVERSATION
+export const createOrGetConversationController = async (req, res) => {
+    try {
+        const conversation = await createOrGetConversation(
+            req.user.userId,
+            req.body.receiverId
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Conversation retrieved successfully",
+            conversation
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 7. GET DIRECT MESSAGES
+export const getDirectMessagesController = async (req, res) => {
+    try {
+        const messages = await getDirectMessages(
+            req.params.id,
+            req.user.userId
+        );
+
+        res.status(200).json({
+            success: true,
+            count: messages.length,
+            messages
+        });
+
+    } catch (error) {
+        res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// 8. SEND DIRECT MESSAGE
+export const sendDirectMessageController = async (req, res) => {
+    try {
+
+        const senderId = req.user.userId;
+        const conversationId = req.params.id;
+
+        // Save direct message
+        const message = await sendDirectMessage(
+            conversationId,
+            senderId,
+            req.body.content
+        );
+
+        // Find conversation participants
+        const conversation = await Conversation.findById(
+            conversationId
+        );
+
+        // Find the receiver
+        const receiverId = conversation.participants.find(
+            participant =>
+                participant.toString() !== senderId.toString()
+        );
+
+        // Get Socket.IO instance
+        const io = req.app.get("io");
+
+        if (io) {
+            const messageRecipients = io.to(`conversation:${conversationId}`);
+
+            if (receiverId) {
+                messageRecipients
+                    .to(`user:${receiverId}`)
+                    .emit("new_direct_message", message);
+            } else {
+                messageRecipients.emit("new_direct_message", message);
+            }
+        }
+
+        // Create notification for receiver
+        if (receiverId && io) {
+
+            await createNotification(io, {
+                userId: receiverId,
+                type: "message",
+                title: "New Direct Message",
+                message: `${message.sender.name} sent you a message`
+            });
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: "Direct message sent successfully",
+            data: message
+        });
+
+    } catch (error) {
+
+        return res.status(400).json({
+            success: false,
+            message: error.message
+        });
+    }
+};

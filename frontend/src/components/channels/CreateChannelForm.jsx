@@ -1,0 +1,136 @@
+
+import { useState } from "react";
+
+const CreateChannelForm = ({
+    onSubmit,
+    creating,
+    error
+}) => {
+
+    const [name, setName] = useState("");
+    const [description, setDescription] = useState("");
+    const [category, setCategory] = useState("General");
+    const [isPrivate, setIsPrivate] = useState(false);
+    const [type, setType] = useState("text");
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+
+        if (!name.trim()) {
+            return;
+        }
+
+        const channelData = {
+            name: name.trim(),
+            description: description.trim(),
+            category,
+            isPrivate,
+            type
+        };
+
+        const success = await onSubmit(channelData);
+
+        if (success) {
+            setName("");
+            setDescription("");
+            setCategory("General");
+            setIsPrivate(false);
+            setType("text");
+        }
+    };
+
+    return (
+        <div className="card create-channel-card">
+
+            <h2>Create Channel</h2>
+
+            <form onSubmit={handleSubmit}>
+
+                <div className="form-group">
+                    <label>Channel Name *</label>
+
+                    <input
+                        type="text"
+                        placeholder="Enter channel name"
+                        value={name}
+                        onChange={(event) =>
+                            setName(event.target.value)
+                        }
+                        maxLength={50}
+                        required
+                    />
+                </div>
+
+                <div className="form-group">
+                    <label>Description</label>
+
+                    <textarea
+                        placeholder="Describe this channel"
+                        value={description}
+                        onChange={(event) =>
+                            setDescription(event.target.value)
+                        }
+                        rows={3}
+                        maxLength={200}
+                    />
+                </div>
+
+                <div className="form-group">
+                    <label>Category</label>
+
+                    <select
+                        value={category}
+                        onChange={(event) =>
+                            setCategory(event.target.value)
+                        }
+                    >
+                        <option value="General">General</option>
+                        <option value="Text Channels">Text Channels</option>
+                        <option value="Announcements">Announcements</option>
+                        <option value="Support">Support</option>
+                    </select>
+                </div>
+
+                <div className="form-group">
+                    <label>Channel Type</label>
+                    <select
+                        value={type}
+                        onChange={(event) => setType(event.target.value)}
+                    >
+                        <option value="text">Text Channel</option>
+                        <option value="voice">Voice Channel</option>
+                    </select>
+                </div>
+
+                <div className="form-group">
+    <label className="checkbox-label">
+        <input
+            type="checkbox"
+            className="form-checkbox"
+            checked={isPrivate}
+            onChange={(event) =>
+                setIsPrivate(event.target.checked)
+            }
+        />
+        <span>Private Channel</span>
+    </label>
+</div>
+
+                {error && (
+                    <p className="error-message">{error}</p>
+                )}
+
+                <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={creating || !name.trim()}
+                >
+                    {creating ? "Creating..." : "Create Channel"}
+                </button>
+
+            </form>
+        </div>
+    );
+};
+
+export default CreateChannelForm;
