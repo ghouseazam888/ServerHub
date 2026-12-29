@@ -65,6 +65,7 @@ const Dashboard = () => {
 
     // Selected server state
     const [selectedServer, setSelectedServer] = useState(null);
+    const [showServerSettings, setShowServerSettings] = useState(false);
 
     // Channel states
     const [channels, setChannels] = useState([]);
@@ -212,6 +213,7 @@ const Dashboard = () => {
     const handleMenuChange = (menu) => {
         setActiveMenu(menu);
         setSelectedServer(null);
+        setShowServerSettings(false);
         setCreateError("");
         setCreateChannelError("");
     };
@@ -256,6 +258,7 @@ const Dashboard = () => {
     const handleServerClick = (server) => {
         setSelectedServer(server);
         setSelectedChannel(null);
+        setShowServerSettings(false);
     };
 
     // Handle channel selection
@@ -416,29 +419,35 @@ const Dashboard = () => {
 
             return (
                 <>
-                    <ServerDetails
-                        server={selectedServer}
-                        canDelete={canDeleteServer}
-                        onBack={() => {
-                            setSelectedServer(null);
-                            setSelectedChannel(null);
-                        }}
-                        onDeleted={async () => {
-                            setSelectedServer(null);
-                            setSelectedChannel(null);
-                            await fetchServers();
-                        }}
-                    />
-
                     <section className="servers-section">
+                        <div className="server-channel-heading">
+                            <h2>{selectedServer.name} Channels</h2>
+                            <button
+                                type="button"
+                                className="server-settings-toggle"
+                                aria-expanded={showServerSettings}
+                                onClick={() =>
+                                    setShowServerSettings((visible) => !visible)
+                                }
+                            >
+                                {showServerSettings ? "Hide Settings" : "Server Settings"}
+                            </button>
+                        </div>
 
-                        <h2>Channels</h2>
-
-                        <CreateChannelForm
-                            onSubmit={handleCreateChannel}
-                            creating={creatingChannel}
-                            error={createChannelError}
-                        />
+                        {showServerSettings && (
+                            <ServerDetails
+                                server={selectedServer}
+                                canDelete={canDeleteServer}
+                                backLabel="Back to channels"
+                                onBack={() => setShowServerSettings(false)}
+                                onDeleted={async () => {
+                                    setSelectedServer(null);
+                                    setSelectedChannel(null);
+                                    setShowServerSettings(false);
+                                    await fetchServers();
+                                }}
+                            />
+                        )}
 
                         <ChannelList
                             channels={channels}
@@ -447,6 +456,7 @@ const Dashboard = () => {
                             onChannelClick={handleChannelClick}
                             onEditChannel={handleEditChannel}
                             onDeleteChannel={handleDeleteChannel}
+                            selectedChannelId={selectedChannel?._id}
                         />
 
                         {selectedChannel && (
@@ -462,6 +472,12 @@ const Dashboard = () => {
                                 />
                             )
                         )}
+
+                        <CreateChannelForm
+                            onSubmit={handleCreateChannel}
+                            creating={creatingChannel}
+                            error={createChannelError}
+                        />
 
                     </section>
                 </>
@@ -562,9 +578,11 @@ const Dashboard = () => {
                             onChannelClick={(channel) => {
                                 setSelectedChannel(channel);
                                 setSelectedServer(serverDetails);
+                                setShowServerSettings(false);
                             }}
                             onEditChannel={handleEditChannel}
                             onDeleteChannel={handleDeleteChannel}
+                            selectedChannelId={selectedChannel?._id}
                         />
 
                         {selectedChannel && (

@@ -6,7 +6,13 @@ import {
     deleteServer
 } from "../../services/serverService";
 
-const ServerDetails = ({ server, canDelete, onBack, onDeleted }) => {
+const ServerDetails = ({
+    server,
+    canDelete,
+    onBack,
+    onDeleted,
+    backLabel = "Back to My Servers"
+}) => {
     const [isEditing, setIsEditing] = useState(false);
     const [name, setName] = useState(server.name || "");
     const [description, setDescription] = useState(
@@ -87,7 +93,7 @@ const ServerDetails = ({ server, canDelete, onBack, onDeleted }) => {
                 className="btn btn-secondary"
                 onClick={onBack}
             >
-                ← Back to My Servers
+                ← {backLabel}
             </button>
 
             <div className="content-heading">

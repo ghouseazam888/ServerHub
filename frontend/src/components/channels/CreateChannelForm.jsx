@@ -102,7 +102,7 @@ const CreateChannelForm = ({
                     </select>
                 </div>
 
-                <div className="form-group">
+                <div className="form-group channel-privacy-group">
     <label className="checkbox-label">
         <input
             type="checkbox"
