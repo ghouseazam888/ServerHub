@@ -59,12 +59,6 @@ const MemberCard = ({
 
                 <p>@{user.username}</p>
 
-                {user.isSystemAdmin && (
-                    <span className="system-administrator-badge">
-                        System Administrator
-                    </span>
-                )}
-
                 <UserPresence userId={user._id} />
 
                 <span className={`member-status ${user.status?.toLowerCase()}`}>

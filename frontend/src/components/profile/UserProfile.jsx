@@ -152,7 +152,7 @@ const UserProfile = () => {
 
                 {isEditing ? (
 
-                    <form onSubmit={handleSubmit}>
+                    <form onSubmit={handleSubmit} autoComplete="off">
 
                         <div className="profile-form-group">
                             <label>Full Name</label>
@@ -161,6 +161,7 @@ const UserProfile = () => {
                                 name="name"
                                 value={formData.name}
                                 onChange={handleChange}
+                                autoComplete="off"
                                 required
                             />
                         </div>
@@ -172,6 +173,7 @@ const UserProfile = () => {
                                 name="username"
                                 value={formData.username}
                                 onChange={handleChange}
+                                autoComplete="off"
                                 required
                             />
                         </div>
@@ -183,6 +185,7 @@ const UserProfile = () => {
                                 name="email"
                                 value={formData.email}
                                 onChange={handleChange}
+                                autoComplete="off"
                                 required
                             />
                         </div>
@@ -195,6 +198,7 @@ const UserProfile = () => {
                                 value={formData.profileImage}
                                 onChange={handleChange}
                                 placeholder="https://example.com/image.jpg"
+                                autoComplete="off"
                             />
                         </div>
 
@@ -204,6 +208,7 @@ const UserProfile = () => {
                                 name="status"
                                 value={formData.status}
                                 onChange={handleChange}
+                                autoComplete="off"
                             >
                                 <option value="Available">Available</option>
                                 <option value="Busy">Busy</option>

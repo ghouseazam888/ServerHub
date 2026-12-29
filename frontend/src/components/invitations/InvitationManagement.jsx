@@ -18,6 +18,16 @@ const InvitationManagement = ({ serverId, canManageInvites = false }) => {
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
 
+    useEffect(() => {
+        if (!message) return undefined;
+
+        const timeout = setTimeout(() => {
+            setMessage("");
+        }, 3000);
+
+        return () => clearTimeout(timeout);
+    }, [message]);
+
     // Create invitation link
     const getInviteLink = (code) => {
         return `${window.location.origin}/join/${code}`;
@@ -136,7 +146,9 @@ const InvitationManagement = ({ serverId, canManageInvites = false }) => {
             )}
 
             {message && (
-                <div className="success-message">{message}</div>
+                <div className="success-message" role="status" aria-live="polite">
+                    {message}
+                </div>
             )}
 
             {/* Create Invitation Form */}
