@@ -1,5 +1,6 @@
 
 import ReportButton from "../reports/ReportButton";
+import UserPresence from "../presence/UserPresence";
 
 const MemberCard = ({
     member,
@@ -63,6 +64,8 @@ const MemberCard = ({
                         System Administrator
                     </span>
                 )}
+
+                <UserPresence userId={user._id} />
 
                 <span className={`member-status ${user.status?.toLowerCase()}`}>
                     {user.status}

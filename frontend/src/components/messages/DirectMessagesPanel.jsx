@@ -10,6 +10,7 @@ import { searchUsers } from "../../services/userService";
 
 import ConversationList from "./ConversationList";
 import DirectMessageChat from "./DirectMessageChat";
+import UserPresence from "../presence/UserPresence";
 
 const DirectMessagesPanel = ({ currentUser }) => {
 
@@ -156,6 +157,7 @@ const DirectMessagesPanel = ({ currentUser }) => {
                                 <div>
                                     <strong>{user.username}</strong>
                                     <p>{user.name}</p>
+                                    <UserPresence userId={user._id} />
                                 </div>
 
                                 <button

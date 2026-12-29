@@ -3,6 +3,9 @@ import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateUserProfile } from "../../services/userService";
 
+const getEditableStatus = (status) =>
+    ["Available", "Busy", "Away"].includes(status) ? status : "Available";
+
 const UserProfile = () => {
 
     const { user, updateUser } = useAuth();
@@ -15,8 +18,9 @@ const UserProfile = () => {
     const [formData, setFormData] = useState({
         name: user?.name || "",
         username: user?.username || "",
+        email: user?.email || "",
         profileImage: user?.profileImage || "",
-        status: user?.status || "Available"
+        status: getEditableStatus(user?.status)
     });
 
     const handleChange = (event) => {
@@ -32,8 +36,9 @@ const UserProfile = () => {
         setFormData({
             name: user?.name || "",
             username: user?.username || "",
+            email: user?.email || "",
             profileImage: user?.profileImage || "",
-            status: user?.status || "Available"
+            status: getEditableStatus(user?.status)
         });
 
         setIsEditing(true);
@@ -126,8 +131,8 @@ const UserProfile = () => {
                         <h3>{user.name}</h3>
                         <p>@{user.username}</p>
 
-                        <span className={`profile-status ${user.status?.toLowerCase()}`}>
-                            {user.status || "Available"}
+                        <span className={`profile-status ${getEditableStatus(user.status).toLowerCase()}`}>
+                            {getEditableStatus(user.status)}
                         </span>
                     </div>
 
@@ -165,8 +170,10 @@ const UserProfile = () => {
                             <label>Email Address</label>
                             <input
                                 type="email"
-                                value={user.email || ""}
-                                disabled
+                                name="email"
+                                value={formData.email}
+                                onChange={handleChange}
+                                required
                             />
                         </div>
 
@@ -190,7 +197,7 @@ const UserProfile = () => {
                             >
                                 <option value="Available">Available</option>
                                 <option value="Busy">Busy</option>
-                                <option value="Offline">Offline</option>
+                                <option value="Away">Away</option>
                             </select>
                         </div>
 

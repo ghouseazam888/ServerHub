@@ -8,6 +8,11 @@ import { AuthProvider } from "./context/AuthContext";
 import "./index.css";
 import "./styles/serverhub-theme.css";
 
+const storedTheme = localStorage.getItem("serverhub-theme");
+const initialTheme = ["system", "light", "dark"].includes(storedTheme)
+    ? storedTheme
+    : "system";
+document.documentElement.setAttribute("data-theme", initialTheme);
 
 ReactDOM.createRoot(document.getElementById("root")).render(
     <React.StrictMode>

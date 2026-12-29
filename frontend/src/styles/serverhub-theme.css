@@ -3343,6 +3343,190 @@ select:focus-visible {
     margin-top: 6px;
 }
 
+.user-presence {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--workspace-muted, #747b8c);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.user-presence-indicator {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #9299a8;
+}
+
+.user-presence.is-online {
+    color: #16834a;
+}
+
+.user-presence.is-online .user-presence-indicator {
+    background: #22c55e;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15);
+}
+
+.user-presence.is-offline .user-presence-indicator {
+    background: #9299a8;
+}
+
+:root {
+    color-scheme: light;
+    --workspace-background: #f7f7fb;
+    --workspace-surface: #fff;
+    --workspace-text: #242333;
+    --workspace-muted: #77778b;
+    --workspace-border: #e9e8f0;
+    --workspace-input: #fff;
+    --workspace-input-text: #302d43;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --workspace-background: #101827;
+    --workspace-surface: #1b2638;
+    --workspace-text: #e5eaf3;
+    --workspace-muted: #aab6c8;
+    --workspace-border: #364255;
+    --workspace-input: #111c2d;
+    --workspace-input-text: #e5eaf3;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] {
+        color-scheme: dark;
+        --workspace-background: #101827;
+        --workspace-surface: #1b2638;
+        --workspace-text: #e5eaf3;
+        --workspace-muted: #aab6c8;
+        --workspace-border: #364255;
+        --workspace-input: #111c2d;
+        --workspace-input-text: #e5eaf3;
+    }
+}
+
+body {
+    color: var(--workspace-text);
+    background: var(--workspace-background);
+}
+
+.dashboard-layout,
+.dashboard-layout .dashboard-main {
+    color: var(--workspace-text);
+    background: var(--workspace-background) !important;
+}
+
+.dashboard-layout .top-header,
+.dashboard-layout .dashboard-content {
+    color: var(--workspace-text);
+    background: var(--workspace-surface);
+    border-color: var(--workspace-border);
+}
+
+.dashboard-layout .dashboard-main :is(
+    .settings-card,
+    .user-profile-card,
+    .member-card,
+    .conversation-card,
+    .notification-card,
+    .role-card,
+    .join-server-card,
+    .join-server-form,
+    .server-card,
+    .stat-card,
+    .create-server-form,
+    .create-channel-card
+) {
+    color: var(--workspace-text) !important;
+    background: var(--workspace-surface) !important;
+    border-color: var(--workspace-border) !important;
+}
+
+.user-settings-page,
+.user-profile-page {
+    color: var(--workspace-text);
+}
+
+.dashboard-layout .dashboard-main :is(
+    .user-settings-header h2,
+    .user-profile-header h2,
+    .settings-card h3,
+    .settings-item strong,
+    .settings-account-item strong,
+    .profile-detail-item strong,
+    .profile-avatar-section h3,
+    .conversation-info h3,
+    .member-info h3,
+    .search-user-item strong
+) {
+    color: var(--workspace-text) !important;
+}
+
+.dashboard-layout .dashboard-main :is(
+    .user-settings-header p,
+    .user-profile-header p,
+    .settings-card > p,
+    .settings-item span,
+    .settings-account-item span,
+    .profile-detail-item span,
+    .profile-avatar-section p,
+    .conversation-info p,
+    .search-user-item p
+) {
+    color: var(--workspace-muted) !important;
+}
+
+.dashboard-layout .dashboard-main :is(
+    .settings-item,
+    .settings-account-item,
+    .profile-divider
+) {
+    border-color: var(--workspace-border);
+}
+
+.dashboard-layout .dashboard-main :is(input, textarea, select) {
+    color: var(--workspace-input-text) !important;
+    background: var(--workspace-input) !important;
+    border-color: var(--workspace-border) !important;
+}
+
+.dashboard-layout .dashboard-main input::placeholder,
+.dashboard-layout .dashboard-main textarea::placeholder {
+    color: var(--workspace-muted);
+}
+
+.user-presence.is-online {
+    color: #16834a;
+}
+
+.settings-error {
+    margin-top: 8px;
+    color: #b42336;
+    font-size: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme="system"] .user-presence.is-online {
+        color: #86efac;
+    }
+
+    :root[data-theme="system"] .settings-error {
+        color: #fda4af;
+    }
+}
+
+:root[data-theme="dark"] .user-presence.is-online {
+    color: #86efac;
+}
+
+:root[data-theme="dark"] .settings-error {
+    color: #fda4af;
+}
+
 @media (max-width: 760px) {
     .system-admin-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));

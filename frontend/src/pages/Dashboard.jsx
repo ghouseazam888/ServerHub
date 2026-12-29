@@ -23,7 +23,6 @@ import VoiceChannel from "../components/channels/VoiceChannel";
 import UserSettings from "../components/settings/UserSettings";
 import DirectMessagesPanel from "../components/messages/DirectMessagesPanel";
 import ServerMembers from "../components/members/ServerMembers";
-import UserProfile from "../components/profile/UserProfile";
 
 import socket from "../socket/socket";
 
@@ -723,11 +722,6 @@ const Dashboard = () => {
                     />
                 </div>
             );
-        }
-
-        // User Profile
-        if (activeMenu === "My Profile") {
-            return <UserProfile />;
         }
 
         // User Settings

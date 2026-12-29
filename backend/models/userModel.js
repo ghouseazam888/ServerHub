@@ -40,6 +40,11 @@ const userSchema = new mongoose.Schema(
             default: "Available"
         },
 
+        showOnlineStatus: {
+            type: Boolean,
+            default: true
+        },
+
         isActive: {
             type: Boolean,
             default: true

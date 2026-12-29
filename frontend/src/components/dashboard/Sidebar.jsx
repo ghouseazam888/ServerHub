@@ -8,7 +8,6 @@ const menuItems = [
     { name: "Invitations", icon: "🔗" },
     { name: "Join Server", icon: "➕" },
     { name: "Notifications", icon: "🔔" },
-    { name: "My Profile", icon: "👤" },
     { name: "User Settings", icon: "⚙️" }
 ];
 

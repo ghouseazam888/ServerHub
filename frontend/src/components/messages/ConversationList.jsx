@@ -1,3 +1,5 @@
+import UserPresence from "../presence/UserPresence";
+
 const ConversationList = ({
     conversations,
     currentUser,
@@ -57,6 +59,7 @@ const ConversationList = ({
                                 <div className="conversation-info">
                                     <h3>{otherUser.name}</h3>
                                     <p>@{otherUser.username}</p>
+                                    <UserPresence userId={otherUser._id} />
                                 </div>
                             </div>
                         );

@@ -9,7 +9,7 @@ const DashboardStats = ({ totalServers, status }) => {
             </div>
 
             <div className="stat-card">
-                <span>Account Status</span>
+                <span>Availability</span>
                 <h2>{status || "Available"}</h2>
             </div>
 

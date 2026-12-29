@@ -9,6 +9,12 @@ const socket = io(API_ORIGIN, {
     transports: ["websocket", "polling"]
 });
 
+export const connectSocket = () => {
+    if (!socket.connected && !socket.active) {
+        socket.connect();
+    }
+};
+
 let currentAccessToken = "";
 let refreshSocketAccessToken = null;
 

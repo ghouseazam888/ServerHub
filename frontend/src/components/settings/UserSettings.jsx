@@ -1,20 +1,26 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import UserProfile from "../profile/UserProfile";
+import { updateUserProfile } from "../../services/userService";
 
 const UserSettings = () => {
-
-    const { user } = useAuth();
-
+    const { user, updateUser } = useAuth();
     const [theme, setTheme] = useState(
-        localStorage.getItem("serverhub-theme") || "light"
+        () => {
+            const storedTheme = localStorage.getItem("serverhub-theme");
+            return ["system", "light", "dark"].includes(storedTheme)
+                ? storedTheme
+                : "system";
+        }
     );
-
     const [settings, setSettings] = useState({
         notifications: true,
         sound: true,
-        showOnlineStatus: true
+        showOnlineStatus: user?.showOnlineStatus !== false
     });
+    const [savingPresence, setSavingPresence] = useState(false);
+    const [presenceError, setPresenceError] = useState("");
 
     // Apply theme
     useEffect(() => {
@@ -30,13 +36,37 @@ const UserSettings = () => {
         }));
     };
 
+    const handleOnlineStatusToggle = async () => {
+        const showOnlineStatus = !settings.showOnlineStatus;
+        setSavingPresence(true);
+        setPresenceError("");
+
+        try {
+            const response = await updateUserProfile({ showOnlineStatus });
+            updateUser(response.user);
+            setSettings((previous) => ({
+                ...previous,
+                showOnlineStatus
+            }));
+        } catch (error) {
+            setPresenceError(
+                error.response?.data?.message ||
+                "Could not update online status visibility."
+            );
+        } finally {
+            setSavingPresence(false);
+        }
+    };
+
     return (
         <div className="user-settings-page">
 
             <div className="user-settings-header">
                 <h2>User Settings</h2>
-                <p>Manage your application preferences.</p>
+                <p>Manage your profile and application preferences.</p>
             </div>
+
+            <UserProfile />
 
             {/* Appearance Settings */}
             <div className="settings-card">
@@ -54,6 +84,7 @@ const UserSettings = () => {
                         value={theme}
                         onChange={(event) => setTheme(event.target.value)}
                     >
+                        <option value="system">System</option>
                         <option value="light">Light</option>
                         <option value="dark">Dark</option>
                     </select>
@@ -104,38 +135,21 @@ const UserSettings = () => {
                 <div className="settings-item">
                     <div>
                         <strong>Show Online Status</strong>
-                        <span>Allow others to see your online status preference.</span>
+                        <span>Let other users see when you are online.</span>
                     </div>
 
                     <input
                         type="checkbox"
                         checked={settings.showOnlineStatus}
-                        onChange={() => handleToggle("showOnlineStatus")}
+                        onChange={handleOnlineStatusToggle}
+                        disabled={savingPresence}
                     />
                 </div>
-
-            </div>
-
-            {/* Account Information */}
-            <div className="settings-card">
-
-                <h3>Account Information</h3>
-                <p>Your registered account details.</p>
-
-                <div className="settings-account-item">
-                    <span>Name</span>
-                    <strong>{user?.name || "Not available"}</strong>
-                </div>
-
-                <div className="settings-account-item">
-                    <span>Username</span>
-                    <strong>@{user?.username || "Not available"}</strong>
-                </div>
-
-                <div className="settings-account-item">
-                    <span>Email</span>
-                    <strong>{user?.email || "Not available"}</strong>
-                </div>
+                {presenceError && (
+                    <p className="settings-error" role="alert">
+                        {presenceError}
+                    </p>
+                )}
 
             </div>
 

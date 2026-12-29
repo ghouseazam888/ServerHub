@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
 import ReportButton from "../reports/ReportButton";
+import UserPresence from "../presence/UserPresence";
 
 import {
     getDirectMessages,
@@ -451,6 +452,9 @@ const DirectMessageChat = ({
                 <div>
                     <h2>{otherUser?.name || "User"}</h2>
                     <p>@{otherUser?.username || "unknown"}</p>
+                    {otherUser && (
+                        <UserPresence userId={getEntityId(otherUser)} />
+                    )}
                 </div>
 
             </div>

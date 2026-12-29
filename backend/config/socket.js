@@ -68,7 +68,7 @@ const initSocket = (httpServer) => {
 
             const decoded = verifyAccessToken(token);
             const user = await User.findById(decoded.userId)
-                .select("name username email profileImage isActive")
+                .select("name username email profileImage isActive showOnlineStatus")
                 .lean();
 
             if (!user || !user.isActive) {
@@ -88,6 +88,7 @@ const initSocket = (httpServer) => {
             socket.data.displayName = user.name || user.username || "Member";
             socket.data.profileImage = user.profileImage || "";
             socket.data.isSystemAdmin = isSystemAdmin;
+            socket.data.showOnlineStatus = user.showOnlineStatus !== false;
 
             next();
 
@@ -97,12 +98,24 @@ const initSocket = (httpServer) => {
         }
     });
 
+    const activeUserSockets = new Map();
+
     io.on("connection", (socket) => {
 
         console.log(`User connected: ${socket.userId}`);
 
         // PERSONAL USER ROOM
-        socket.join(`user:${socket.userId}`);
+        const userRoom = `user:${socket.userId}`;
+        const userId = socket.userId.toString();
+        const userSockets = activeUserSockets.get(userId) || new Set();
+        const isFirstConnection = userSockets.size === 0;
+        userSockets.add(socket.id);
+        activeUserSockets.set(userId, userSockets);
+        socket.join(userRoom);
+
+        if (isFirstConnection && socket.data.showOnlineStatus) {
+            io.emit("user_online", { userId: socket.userId });
+        }
 
         // JOIN SERVER ROOM
         socket.on("join_server", async (data) => {
@@ -135,7 +148,7 @@ const initSocket = (httpServer) => {
 
                 await socket.join(roomName);
 
-                if (!alreadyOnline) {
+                if (!alreadyOnline && socket.data.showOnlineStatus !== false) {
 
                     socket.to(roomName).emit("user_online", {
                         userId: socket.userId
@@ -744,6 +757,25 @@ const initSocket = (httpServer) => {
         socket.on("disconnecting", async () => {
 
             try {
+                const userId = socket.userId.toString();
+                const userSockets = activeUserSockets.get(userId);
+                userSockets?.delete(socket.id);
+                const hasOtherConnections = Boolean(userSockets?.size);
+
+                if (!hasOtherConnections) {
+                    activeUserSockets.delete(userId);
+                    if (socket.data.showOnlineStatus !== false) {
+                        io.emit("user_offline", { userId: socket.userId });
+                    }
+
+                    try {
+                        await User.findByIdAndUpdate(socket.userId, {
+                            lastSeen: new Date()
+                        });
+                    } catch (error) {
+                        console.error("Last-seen update failed:", error.message);
+                    }
+                }
 
                 const voiceRooms = [...socket.rooms].filter(
                     (room) => room.startsWith("voice:")
@@ -774,7 +806,10 @@ const initSocket = (httpServer) => {
                             socket.userId.toString()
                     );
 
-                    if (!anotherConnection) {
+                    if (
+                        !anotherConnection &&
+                        socket.data.showOnlineStatus !== false
+                    ) {
 
                         socket.to(roomName).emit("user_offline", {
                             userId: socket.userId
@@ -793,6 +828,29 @@ const initSocket = (httpServer) => {
 
             console.log(`User disconnected: ${socket.userId}`);
         });
+
+        const sendPresenceSnapshot = async () => {
+            try {
+                const connectedSockets = await io.fetchSockets();
+                const onlineUserIds = [
+                    ...new Set(
+                        connectedSockets
+                            .filter(
+                                (connectedSocket) =>
+                                    connectedSocket.data.showOnlineStatus !== false
+                            )
+                            .map((connectedSocket) =>
+                                connectedSocket.data.userId?.toString()
+                            )
+                            .filter(Boolean)
+                    )
+                ];
+                socket.emit("presence_snapshot", { userIds: onlineUserIds });
+            } catch (error) {
+                console.error("Presence snapshot failed:", error.message);
+            }
+        };
+        void sendPresenceSnapshot();
 
     });
 

@@ -13,7 +13,8 @@ import {
     getSocketAccessToken,
     logoutUser
 } from "../services/authService";
-import {
+import socket, {
+    connectSocket,
     setSocketAccessToken,
     setSocketAccessTokenRefreshHandler
 } from "../socket/socket";
@@ -24,6 +25,7 @@ const initializeSocketAuth = async () => {
     try {
         const response = await getSocketAccessToken();
         setSocketAccessToken(response.accessToken);
+        connectSocket();
     } catch (error) {
         console.error("Failed to initialize authenticated socket:", error);
     }
@@ -33,6 +35,35 @@ export const AuthProvider = ({ children }) => {
 
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [onlineUserIds, setOnlineUserIds] = useState(() => new Set());
+
+    useEffect(() => {
+        const handlePresenceSnapshot = ({ userIds = [] } = {}) => {
+            setOnlineUserIds(new Set(userIds.map((userId) => String(userId))));
+        };
+        const handleUserOnline = ({ userId } = {}) => {
+            if (!userId) return;
+            setOnlineUserIds((previous) => new Set(previous).add(String(userId)));
+        };
+        const handleUserOffline = ({ userId } = {}) => {
+            if (!userId) return;
+            setOnlineUserIds((previous) => {
+                const next = new Set(previous);
+                next.delete(String(userId));
+                return next;
+            });
+        };
+
+        socket.on("presence_snapshot", handlePresenceSnapshot);
+        socket.on("user_online", handleUserOnline);
+        socket.on("user_offline", handleUserOffline);
+
+        return () => {
+            socket.off("presence_snapshot", handlePresenceSnapshot);
+            socket.off("user_online", handleUserOnline);
+            socket.off("user_offline", handleUserOffline);
+        };
+    }, []);
 
     useEffect(() => {
         let refreshing = false;
@@ -106,6 +137,7 @@ export const AuthProvider = ({ children }) => {
 
 const value = {
     user,
+    onlineUserIds,
     loading,
     isAuthenticated: !!user,
     register,

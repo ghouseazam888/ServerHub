@@ -2,6 +2,7 @@
 import User from "../models/userModel.js";
 import mongoose from "mongoose";
 import ServerMember from "../models/serverMemberModel.js";
+import { isSystemAdminEmail } from "../utils/systemAdmin.js";
 // ======================================
 // 1. SEARCH REGISTERED USERS
 // GET /api/users/search?query=ghouse
@@ -95,7 +96,14 @@ export const updateUserProfile = async (req, res) => {
     try {
         const userId = req.user.userId;
 
-        const { name, username, profileImage, status } = req.body;
+        const {
+            name,
+            username,
+            email,
+            profileImage,
+            status,
+            showOnlineStatus
+        } = req.body;
 
         const updateData = {};
 
@@ -133,12 +141,60 @@ export const updateUserProfile = async (req, res) => {
             updateData.username = username.trim();
         }
 
+        if (email !== undefined) {
+            if (
+                typeof email !== "string" ||
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Please provide a valid email address"
+                });
+            }
+
+            const normalizedEmail = email.trim().toLowerCase();
+            if (isSystemAdminEmail(normalizedEmail)) {
+                const currentUser = await User.findById(userId).select("email");
+                if (!isSystemAdminEmail(currentUser?.email)) {
+                    return res.status(403).json({
+                        success: false,
+                        message: "This email address is reserved for the system administrator"
+                    });
+                }
+            }
+
+            const existingUser = await User.findOne({
+                email: normalizedEmail,
+                _id: { $ne: userId }
+            });
+
+            if (existingUser) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Email already exists"
+                });
+            }
+
+            updateData.email = normalizedEmail;
+        }
+
         if (profileImage !== undefined) {
             updateData.profileImage = profileImage;
         }
 
         if (status !== undefined) {
             updateData.status = status;
+        }
+
+        if (showOnlineStatus !== undefined) {
+            if (typeof showOnlineStatus !== "boolean") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Online status visibility must be true or false"
+                });
+            }
+
+            updateData.showOnlineStatus = showOnlineStatus;
         }
 
         if (Object.keys(updateData).length === 0) {
@@ -155,7 +211,7 @@ export const updateUserProfile = async (req, res) => {
                 new: true,
                 runValidators: true
             }
-        ).select("name username email profileImage status");
+        ).select("name username email profileImage status showOnlineStatus");
 
         if (!updatedUser) {
             return res.status(404).json({
@@ -164,10 +220,41 @@ export const updateUserProfile = async (req, res) => {
             });
         }
 
+        if (showOnlineStatus !== undefined) {
+            const io = req.app.get("io");
+            if (io) {
+                try {
+                    const userSockets = await io
+                        .in(`user:${userId}`)
+                        .fetchSockets();
+                    if (userSockets.length > 0) {
+                        userSockets.forEach((socket) => {
+                            socket.data.showOnlineStatus =
+                                updatedUser.showOnlineStatus;
+                        });
+                        io.emit(
+                            updatedUser.showOnlineStatus
+                                ? "user_online"
+                                : "user_offline",
+                            { userId }
+                        );
+                    }
+                } catch (presenceError) {
+                    console.error(
+                        "Could not broadcast online status preference:",
+                        presenceError.message
+                    );
+                }
+            }
+        }
+
         return res.status(200).json({
             success: true,
             message: "Profile updated successfully",
-            user: updatedUser
+            user: {
+                ...updatedUser.toObject(),
+                isSystemAdmin: isSystemAdminEmail(updatedUser.email)
+            }
         });
 
     } catch (error) {
