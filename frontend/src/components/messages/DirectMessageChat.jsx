@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
 import UserPresence from "../presence/UserPresence";
@@ -58,6 +58,8 @@ const DirectMessageChat = ({
 }) => {
 
     const [messages, setMessages] = useState([]);
+    const [hasMoreMessages, setHasMoreMessages] = useState(true);
+    const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
     const [content, setContent] = useState("");
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
@@ -65,18 +67,138 @@ const DirectMessageChat = ({
     const [isTyping, setIsTyping] = useState(false);
 
     const messagesContainerRef = useRef(null);
+    const conversationIdRef = useRef(conversation?._id);
+    const loadingOlderRef = useRef(false);
+    const atBottomRef = useRef(true);
+    const scrollRestoreRef = useRef(null);
     const typingTimeout = useRef(null);
     const remoteTypingTimeout = useRef(null);
 
     const currentUserId = currentUser?._id?.toString();
 
-    useEffect(() => {
+    useLayoutEffect(() => {
+        conversationIdRef.current = conversation?._id;
+
         const messagesContainer = messagesContainerRef.current;
 
-        if (messagesContainer) {
+        if (!messagesContainer) return;
+
+        if (scrollRestoreRef.current) {
+            const previousPosition = scrollRestoreRef.current;
+            messagesContainer.scrollTop =
+                previousPosition.scrollTop +
+                messagesContainer.scrollHeight -
+                previousPosition.scrollHeight;
+            scrollRestoreRef.current = null;
+            atBottomRef.current =
+                messagesContainer.scrollHeight -
+                messagesContainer.scrollTop -
+                messagesContainer.clientHeight <= 80;
+            return;
+        }
+
+        if (atBottomRef.current) {
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
-    }, [messages]);
+    }, [messages, conversation?._id]);
+
+    const loadOlderMessages = async () => {
+        const conversationId = conversation?._id;
+        const oldestMessage = messages[0];
+
+        if (
+            !conversationId ||
+            !oldestMessage ||
+            !hasMoreMessages ||
+            loadingOlderRef.current
+        ) {
+            return;
+        }
+
+        loadingOlderRef.current = true;
+        setLoadingOlderMessages(true);
+
+        try {
+            const response = await getDirectMessages(
+                conversationId,
+                oldestMessage
+            );
+
+            if (
+                String(conversationIdRef.current) !==
+                String(conversationId)
+            ) {
+                return;
+            }
+
+            const olderMessages = response.messages || [];
+            if (olderMessages.length > 0) {
+                const messagesContainer = messagesContainerRef.current;
+                if (messagesContainer) {
+                    scrollRestoreRef.current = {
+                        scrollTop: messagesContainer.scrollTop,
+                        scrollHeight: messagesContainer.scrollHeight
+                    };
+                }
+
+                olderMessages.forEach((message) => {
+                    if (getEntityId(message.sender) !== currentUserId) {
+                        socket.emit("message_delivered", {
+                            messageId: message._id
+                        });
+                    }
+                });
+
+                setMessages((previousMessages) => {
+                    const existingIds = new Set(
+                        previousMessages.map((message) => String(message._id))
+                    );
+                    const uniqueOlderMessages = olderMessages.filter(
+                        (message) => !existingIds.has(String(message._id))
+                    );
+
+                    return [...uniqueOlderMessages, ...previousMessages];
+                });
+            }
+
+            setHasMoreMessages(Boolean(response.hasMore));
+        } catch (error) {
+            if (
+                String(conversationIdRef.current) ===
+                String(conversationId)
+            ) {
+                setError(
+                    error.response?.data?.message ||
+                    "Failed to load older messages"
+                );
+            }
+        } finally {
+            if (
+                String(conversationIdRef.current) ===
+                String(conversationId)
+            ) {
+                loadingOlderRef.current = false;
+                setLoadingOlderMessages(false);
+            }
+        }
+    };
+
+    const handleMessagesScroll = () => {
+        const messagesContainer = messagesContainerRef.current;
+        if (!messagesContainer) return;
+
+        atBottomRef.current =
+            messagesContainer.scrollHeight -
+            messagesContainer.scrollTop -
+            messagesContainer.clientHeight <= 80;
+
+        if (
+            messagesContainer.scrollTop <= 40 &&
+            messagesContainer.scrollHeight > messagesContainer.clientHeight + 1
+        ) {
+            loadOlderMessages();
+        }
+    };
 
     useEffect(() => {
 
@@ -85,6 +207,9 @@ const DirectMessageChat = ({
         let active = true;
 
         const conversationId = conversation._id;
+        loadingOlderRef.current = false;
+        scrollRestoreRef.current = null;
+        atBottomRef.current = true;
 
         // Update message list
         const handleNewMessage = (message) => {
@@ -282,6 +407,8 @@ const DirectMessageChat = ({
             try {
 
                 setLoading(true);
+                setHasMoreMessages(true);
+                setLoadingOlderMessages(false);
                 setError("");
 
                 const response = await getDirectMessages(conversationId);
@@ -291,6 +418,7 @@ const DirectMessageChat = ({
                     const fetchedMessages = response.messages || [];
 
                     setMessages(fetchedMessages);
+                    setHasMoreMessages(Boolean(response.hasMore));
 
                     // Confirm delivery of received messages
                     fetchedMessages.forEach((message) => {
@@ -408,6 +536,7 @@ const DirectMessageChat = ({
             );
             const sentMessage = response.data;
 
+            atBottomRef.current = true;
             setMessages((previousMessages) => {
                 if (previousMessages.some(
                     (message) => String(message._id) === String(sentMessage._id)
@@ -525,7 +654,21 @@ const DirectMessageChat = ({
             <div
                 className="direct-message-messages"
                 ref={messagesContainerRef}
+                onScroll={handleMessagesScroll}
             >
+
+                {!loading && hasMoreMessages && messages.length > 0 && (
+                    <button
+                        type="button"
+                        className="message-history-button"
+                        onClick={loadOlderMessages}
+                        disabled={loadingOlderMessages}
+                    >
+                        {loadingOlderMessages
+                            ? "Loading older messages..."
+                            : "Load older messages"}
+                    </button>
+                )}
 
                 {loading ? (
                     <p className="chat-loading">Loading messages...</p>

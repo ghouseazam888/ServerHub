@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { updateUserProfile } from "../../services/userService";
 
@@ -14,6 +14,16 @@ const UserProfile = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+
+    useEffect(() => {
+        if (!success) return undefined;
+
+        const timeout = setTimeout(() => {
+            setSuccess("");
+        }, 3000);
+
+        return () => clearTimeout(timeout);
+    }, [success]);
 
     const [formData, setFormData] = useState({
         name: user?.name || "",
@@ -106,7 +116,7 @@ const UserProfile = () => {
             )}
 
             {success && (
-                <div className="profile-success">
+                <div className="profile-success" role="status" aria-live="polite">
                     {success}
                 </div>
             )}

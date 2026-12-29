@@ -1856,6 +1856,28 @@ select:focus-visible {
     margin-top: 7px;
 }
 
+.message-history-button {
+    align-self: center;
+    margin: 0 auto 12px;
+    padding: 7px 12px;
+    border: 1px solid rgba(156, 183, 224, 0.24);
+    border-radius: 8px;
+    color: #c7d8f0;
+    background: rgba(36, 62, 98, 0.72);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.message-history-button:hover:not(:disabled) {
+    background: rgba(54, 84, 126, 0.9);
+}
+
+.message-history-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
 .direct-message-item.own-message .message-actions {
     max-height: 0;
     margin-top: 0;

@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import socket from "../../socket/socket";
 import OwnMessageActions from "../messages/OwnMessageActions";
@@ -49,12 +49,124 @@ const ChannelChat = ({
 }) => {
 
     const [messages, setMessages] = useState([]);
+    const [hasMoreMessages, setHasMoreMessages] = useState(true);
+    const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
     const [content, setContent] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [isTyping, setIsTyping] = useState(false);
+    const messagesContainerRef = useRef(null);
+    const channelIdRef = useRef(channel?._id);
+    const loadingOlderRef = useRef(false);
+    const atBottomRef = useRef(true);
+    const scrollRestoreRef = useRef(null);
     const typingTimeout = useRef(null);
     const remoteTypingTimeout = useRef(null);
+
+    useLayoutEffect(() => {
+        channelIdRef.current = channel?._id;
+
+        const container = messagesContainerRef.current;
+
+        if (!container) return;
+
+        if (scrollRestoreRef.current) {
+            const previousPosition = scrollRestoreRef.current;
+            container.scrollTop =
+                previousPosition.scrollTop +
+                container.scrollHeight -
+                previousPosition.scrollHeight;
+            scrollRestoreRef.current = null;
+            atBottomRef.current =
+                container.scrollHeight -
+                container.scrollTop -
+                container.clientHeight <= 80;
+            return;
+        }
+
+        if (atBottomRef.current) {
+            container.scrollTop = container.scrollHeight;
+        }
+    }, [messages, channel?._id]);
+
+    const loadOlderMessages = async () => {
+        const channelId = channel?._id;
+        const oldestMessage = messages[0];
+
+        if (
+            !channelId ||
+            !oldestMessage ||
+            !hasMoreMessages ||
+            loadingOlderRef.current
+        ) {
+            return;
+        }
+
+        loadingOlderRef.current = true;
+        setLoadingOlderMessages(true);
+
+        try {
+            const response = await getChannelMessages(
+                channelId,
+                oldestMessage
+            );
+
+            if (String(channelIdRef.current) !== String(channelId)) return;
+
+            const olderMessages = response.messages || [];
+            if (olderMessages.length > 0) {
+                const container = messagesContainerRef.current;
+                if (container) {
+                    scrollRestoreRef.current = {
+                        scrollTop: container.scrollTop,
+                        scrollHeight: container.scrollHeight
+                    };
+                }
+
+                setMessages((previousMessages) => {
+                    const existingIds = new Set(
+                        previousMessages.map((message) => String(message._id))
+                    );
+                    const uniqueOlderMessages = olderMessages.filter(
+                        (message) => !existingIds.has(String(message._id))
+                    );
+
+                    return [...uniqueOlderMessages, ...previousMessages];
+                });
+            }
+
+            setHasMoreMessages(Boolean(response.hasMore));
+        } catch (error) {
+            if (String(channelIdRef.current) === String(channelId)) {
+                setError(
+                    error.response?.data?.message ||
+                    "Failed to load older messages"
+                );
+            }
+        } finally {
+            if (String(channelIdRef.current) === String(channelId)) {
+                loadingOlderRef.current = false;
+                setLoadingOlderMessages(false);
+            }
+        }
+    };
+
+    const handleMessagesScroll = () => {
+        const container = messagesContainerRef.current;
+        if (!container) return;
+
+        atBottomRef.current =
+            container.scrollHeight -
+            container.scrollTop -
+            container.clientHeight <= 80;
+
+        if (
+            container.scrollTop <= 40 &&
+            container.scrollHeight > container.clientHeight + 1
+        ) {
+            loadOlderMessages();
+        }
+    };
 
     useEffect(() => {
 
@@ -63,6 +175,9 @@ const ChannelChat = ({
         let active = true;
 
         const channelId = channel._id;
+        loadingOlderRef.current = false;
+        atBottomRef.current = true;
+        scrollRestoreRef.current = null;
 
         const handleNewMessage = (message) => {
 
@@ -164,12 +279,15 @@ const ChannelChat = ({
 
             try {
                 setLoading(true);
+                setHasMoreMessages(true);
+                setLoadingOlderMessages(false);
                 setError("");
 
                 const response = await getChannelMessages(channelId);
 
                 if (active) {
                     setMessages(response.messages || []);
+                    setHasMoreMessages(Boolean(response.hasMore));
                 }
 
             } catch (error) {
@@ -264,6 +382,7 @@ const ChannelChat = ({
             channelId: channel._id,
             content: content.trim()
         });
+        atBottomRef.current = true;
 
         socket.emit("typing", {
             channelId: channel._id,
@@ -317,7 +436,24 @@ const ChannelChat = ({
             </div>
 
             {/* Messages */}
-            <div className="direct-message-messages">
+            <div
+                className="direct-message-messages"
+                ref={messagesContainerRef}
+                onScroll={handleMessagesScroll}
+            >
+
+                {!loading && hasMoreMessages && messages.length > 0 && (
+                    <button
+                        type="button"
+                        className="message-history-button"
+                        onClick={loadOlderMessages}
+                        disabled={loadingOlderMessages}
+                    >
+                        {loadingOlderMessages
+                            ? "Loading older messages..."
+                            : "Load older messages"}
+                    </button>
+                )}
 
                 {loading ? (
 

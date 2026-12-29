@@ -21,15 +21,20 @@ import {
 // 1. GET CHANNEL MESSAGES
 export const getChannelMessagesController = async (req, res) => {
     try {
-        const messages = await getChannelMessages(
+        const { messages, hasMore } = await getChannelMessages(
             req.params.id,
-            req.user.userId
+            req.user.userId,
+            {
+                before: req.query.before,
+                beforeId: req.query.beforeId
+            }
         );
 
         res.status(200).json({
             success: true,
             count: messages.length,
-            messages
+            messages,
+            hasMore
         });
 
     } catch (error) {
@@ -213,15 +218,20 @@ export const createOrGetConversationController = async (req, res) => {
 // 7. GET DIRECT MESSAGES
 export const getDirectMessagesController = async (req, res) => {
     try {
-        const messages = await getDirectMessages(
+        const { messages, hasMore } = await getDirectMessages(
             req.params.id,
-            req.user.userId
+            req.user.userId,
+            {
+                before: req.query.before,
+                beforeId: req.query.beforeId
+            }
         );
 
         res.status(200).json({
             success: true,
             count: messages.length,
-            messages
+            messages,
+            hasMore
         });
 
     } catch (error) {

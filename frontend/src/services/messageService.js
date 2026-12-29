@@ -1,10 +1,18 @@
 
 import API from "./axiosInstance";
 
-// Get all messages of a channel
-export const getChannelMessages = async (channelId) => {
+// Get a page of channel messages
+export const getChannelMessages = async (channelId, cursor) => {
     const response = await API.get(
-        `/channels/${channelId}/messages`
+        `/channels/${channelId}/messages`,
+        {
+            params: cursor
+                ? {
+                    before: cursor.createdAt,
+                    beforeId: cursor._id
+                }
+                : undefined
+        }
     );
 
     return response.data;
@@ -54,10 +62,18 @@ export const createOrGetConversation = async (receiverId) => {
     return response.data;
 };
 
-// Get messages from a conversation
-export const getDirectMessages = async (conversationId) => {
+// Get a page of conversation messages
+export const getDirectMessages = async (conversationId, cursor) => {
     const response = await API.get(
-        `/conversations/${conversationId}/messages`
+        `/conversations/${conversationId}/messages`,
+        {
+            params: cursor
+                ? {
+                    before: cursor.createdAt,
+                    beforeId: cursor._id
+                }
+                : undefined
+        }
     );
 
     return response.data;

@@ -2,9 +2,47 @@
 import Message from "../models/Message.js";
 import Conversation from "../models/Conversation.js";
 import User from "../models/userModel.js";
+import mongoose from "mongoose";
 import {
     requireChannelPermission
 } from "./serverPermissionService.js";
+
+const MESSAGE_PAGE_SIZE = 50;
+
+const getMessagePage = async (filter, cursor = {}) => {
+    const query = { ...filter };
+
+    if (cursor.before || cursor.beforeId) {
+        const beforeDate = new Date(cursor.before);
+
+        if (
+            !cursor.before ||
+            Number.isNaN(beforeDate.getTime()) ||
+            !mongoose.Types.ObjectId.isValid(cursor.beforeId)
+        ) {
+            throw new Error("Invalid message cursor");
+        }
+
+        query.$or = [
+            { createdAt: { $lt: beforeDate } },
+            { createdAt: beforeDate, _id: { $lt: cursor.beforeId } }
+        ];
+    }
+
+    const fetchedMessages = await Message.find(query)
+        .populate("sender", "name username profileImage")
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(MESSAGE_PAGE_SIZE + 1);
+
+    const hasMore = fetchedMessages.length > MESSAGE_PAGE_SIZE;
+
+    return {
+        messages: fetchedMessages
+            .slice(0, MESSAGE_PAGE_SIZE)
+            .reverse(),
+        hasMore
+    };
+};
 
 // Check channel access
 
@@ -45,17 +83,11 @@ const checkConversationAccess = async (conversationId, userId) => {
 
 
 // 1. GET CHANNEL MESSAGES
-export const getChannelMessages = async (channelId, userId) => {
+export const getChannelMessages = async (channelId, userId, cursor) => {
 
     await checkChannelAccess(channelId, userId);
 
-    const messages = await Message.find({
-        channel: channelId
-    })
-        .populate("sender", "name username profileImage")
-        .sort({ createdAt: 1 });
-
-    return messages;
+    return getMessagePage({ channel: channelId }, cursor);
 };
 
 
@@ -208,17 +240,11 @@ export const createOrGetConversation = async (userId, receiverId) => {
 
 
 // 7. GET DIRECT MESSAGES
-export const getDirectMessages = async (conversationId, userId) => {
+export const getDirectMessages = async (conversationId, userId, cursor) => {
 
     await checkConversationAccess(conversationId, userId);
 
-    const messages = await Message.find({
-        conversation: conversationId
-    })
-        .populate("sender", "name username profileImage")
-        .sort({ createdAt: 1 });
-
-    return messages;
+    return getMessagePage({ conversation: conversationId }, cursor);
 };
 
 
