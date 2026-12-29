@@ -8,7 +8,9 @@ const MemberList = ({
     currentUser,
     onRemove,
     onRemoveRole,
+    onSetMemberRole,
     updatingRoleUserId,
+    updatingMemberRoleUserId,
     removingUserId
 }) => {
 
@@ -38,7 +40,9 @@ const MemberList = ({
                     currentUser={currentUser}
                     onRemove={onRemove}
                     onRemoveRole={onRemoveRole}
+                    onSetMemberRole={onSetMemberRole}
                     updatingRoleUserId={updatingRoleUserId}
+                    updatingMemberRoleUserId={updatingMemberRoleUserId}
                     removingUserId={removingUserId}
                 />
             ))}

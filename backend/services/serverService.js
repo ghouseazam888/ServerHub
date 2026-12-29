@@ -269,11 +269,12 @@ export const setServerMemberRole = async (
     serverId,
     userId,
     targetUserId,
-    role
+    role,
+    userEmail
 ) => {
     const context = await getServerPermissionContext(serverId, userId);
 
-    if (!context.isOwner) {
+    if (!context.isOwner && !isSystemAdminEmail(userEmail)) {
         throw new Error("NOT_AUTHORIZED");
     }
 

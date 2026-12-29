@@ -431,7 +431,8 @@ export const setServerMemberRole = async (req, res) => {
             serverId,
             req.user.userId,
             targetUserId,
-            req.body.role
+            req.body.role,
+            req.user.email
         );
 
         const io = req.app.get("io");
@@ -474,7 +475,7 @@ export const setServerMemberRole = async (req, res) => {
         ) {
             return res.status(403).json({
                 success: false,
-                message: "Only the server owner can change administrator privileges"
+                message: "Only the server owner or a system administrator can change administrator privileges"
             });
         }
 

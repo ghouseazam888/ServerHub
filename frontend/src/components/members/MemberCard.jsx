@@ -6,7 +6,9 @@ const MemberCard = ({
     currentUser,
     onRemove,
     onRemoveRole,
+    onSetMemberRole,
     updatingRoleUserId,
+    updatingMemberRoleUserId,
     removingUserId
 }) => {
     const user = member.user;
@@ -23,7 +25,13 @@ const MemberCard = ({
         !isSelf &&
         member.role !== "owner";
 
+    const canSetMemberRole =
+        currentUser?.isSystemAdmin &&
+        !isSelf &&
+        member.role !== "owner";
+
     const isUpdatingRole = updatingRoleUserId === user?._id;
+    const isUpdatingMemberRole = updatingMemberRoleUserId === user?._id;
     const assignedRoles = member.roles || [];
 
     const formatDate = (date) => {
@@ -94,10 +102,30 @@ const MemberCard = ({
             <div className="member-details">
 
                 <span className={`member-role ${member.role}`}>
-                    {member.role}
+                    {member.role === "admin" ? "Administrator" : member.role}
                 </span>
 
                 <p>Joined: {formatDate(member.joinedAt)}</p>
+
+                {canSetMemberRole && (
+                    <button
+                        type="button"
+                        className="member-admin-button"
+                        disabled={isUpdatingMemberRole}
+                        onClick={() =>
+                            onSetMemberRole(
+                                user._id,
+                                member.role === "admin" ? "member" : "admin"
+                            )
+                        }
+                    >
+                        {isUpdatingMemberRole
+                            ? "Updating..."
+                            : member.role === "admin"
+                                ? "Remove Administrator"
+                                : "Make Administrator"}
+                    </button>
+                )}
 
                 {canRemove && (
                     <button

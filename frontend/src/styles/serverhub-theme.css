@@ -2679,15 +2679,19 @@ select:focus-visible {
     background: linear-gradient(135deg, #ec5a78, #c9385d) !important;
 }
 
-.dashboard-layout .assign-role-controls button {
+.dashboard-layout .member-admin-button {
+    border: 1px solid #5b9af0 !important;
     color: #fff !important;
-    background: linear-gradient(135deg, #4388f5, #2463d7);
+    background: linear-gradient(135deg, #4388f5, #2463d7) !important;
 }
 
-.dashboard-layout .assign-role-controls button:disabled {
-    border: 1px solid rgba(156, 191, 237, 0.24);
-    color: #d4e3f9 !important;
-    background: #385478;
+.dashboard-layout .member-admin-button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #3479e6, #1d55bd) !important;
+}
+
+.dashboard-layout .member-admin-button:disabled {
+    color: #fff !important;
+    background: #385478 !important;
     opacity: 0.85;
 }
 

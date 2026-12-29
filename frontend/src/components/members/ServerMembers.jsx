@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 
 import {
     getServerMembers,
-    removeServerMember
+    removeServerMember,
+    setServerMemberRole
 } from "../../services/serverService";
 
 import { removeRole } from "../../services/roleService";
@@ -16,6 +17,7 @@ const ServerMembers = ({ serverId, currentUser }) => {
 
     const [error, setError] = useState("");
     const [removingUserId, setRemovingUserId] = useState("");
+    const [updatingMemberRoleUserId, setUpdatingMemberRoleUserId] = useState("");
     const [updatingRoleUserId, setUpdatingRoleUserId] = useState("");
     const [memberToRemove, setMemberToRemove] = useState(null);
 
@@ -68,6 +70,23 @@ const ServerMembers = ({ serverId, currentUser }) => {
         } finally {
             setRemovingUserId("");
             setMemberToRemove(null);
+        }
+    };
+
+    const handleSetMemberRole = async (userId, role) => {
+        try {
+            setUpdatingMemberRoleUserId(userId);
+            setError("");
+
+            await setServerMemberRole(serverId, userId, role);
+            await fetchMembers();
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                "Failed to update member role."
+            );
+        } finally {
+            setUpdatingMemberRoleUserId("");
         }
     };
 
@@ -149,7 +168,9 @@ const ServerMembers = ({ serverId, currentUser }) => {
                 currentUser={memberUser}
                 onRemove={handleRemoveMember}
                 onRemoveRole={handleRemoveRole}
+                onSetMemberRole={handleSetMemberRole}
                 updatingRoleUserId={updatingRoleUserId}
+                updatingMemberRoleUserId={updatingMemberRoleUserId}
                 removingUserId={removingUserId}
             />
 
