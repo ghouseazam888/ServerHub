@@ -100,12 +100,7 @@ export const AuthProvider = ({ children }) => {
 
     // Register
     const register = async (userData) => {
-        const response = await registerUser(userData);
-
-        setUser(response.user);
-        await initializeSocketAuth();
-
-        return response;
+        return registerUser(userData);
     };
 
     // Login
@@ -152,6 +147,7 @@ const value = {
         </AuthContext.Provider>
     );
 };
+
 
 // Custom hook to access authentication
 export const useAuth = () => {

@@ -1,15 +1,16 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 
 const Login = () => {
 
+    const location = useLocation();
     const navigate = useNavigate();
     const { login } = useAuth();
 
     const [formData, setFormData] = useState({
-        email: "",
+        email: location.state?.email || "",
         password: ""
     });
 
@@ -57,6 +58,12 @@ const Login = () => {
                     <h2>Welcome Back!</h2>
                     <p>Login to continue to your community.</p>
                 </div>
+
+                {location.state?.registrationSuccess && (
+                    <p className="success-message" role="status">
+                        Account created successfully. Please log in to continue.
+                    </p>
+                )}
 
                 {error && (
                     <p className="error-message">{error}</p>

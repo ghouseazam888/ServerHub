@@ -33,7 +33,13 @@ const Register = () => {
 
         try {
             await register(formData);
-            navigate("/dashboard");
+            navigate("/login", {
+                replace: true,
+                state: {
+                    registrationSuccess: true,
+                    email: formData.email
+                }
+            });
 
         } catch (error) {
             setError(

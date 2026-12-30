@@ -2648,6 +2648,45 @@ select:focus-visible {
     border-color: rgba(143, 181, 234, 0.18) !important;
 }
 
+.public-invitation-layout {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 80% 8%, rgba(38, 103, 191, 0.25), transparent 35%),
+        linear-gradient(135deg, #0b1c38, #102746);
+}
+
+.public-invitation-layout .join-server-page {
+    min-height: 100vh;
+}
+
+.public-invitation-layout .join-server-form,
+.public-invitation-layout .join-server-card {
+    border-color: rgba(143, 181, 234, 0.18) !important;
+    color: #e4efff;
+    background: linear-gradient(145deg, rgba(24, 49, 86, 0.94), rgba(17, 38, 70, 0.94)) !important;
+    box-shadow: 0 16px 36px rgba(1, 9, 25, 0.22) !important;
+}
+
+.public-invitation-layout .join-server-form input {
+    border-color: rgba(144, 181, 231, 0.25);
+    color: #edf4ff;
+    background: rgba(7, 22, 46, 0.72);
+}
+
+.public-invitation-layout .join-server-form input::placeholder {
+    color: #91a7c7;
+}
+
+.public-invitation-layout .join-server-form button,
+.public-invitation-layout .join-server-card button {
+    background: linear-gradient(135deg, #4388f5, #2463d7);
+}
+
+.public-invitation-layout .join-server-form button:hover:not(:disabled),
+.public-invitation-layout .join-server-card button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #3479e6, #1d55bd);
+}
+
 .dashboard-layout .server-details-page > .btn-secondary {
     border: 1px solid rgba(141, 183, 244, 0.34) !important;
     border-radius: 10px !important;

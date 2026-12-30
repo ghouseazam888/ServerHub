@@ -37,11 +37,6 @@ export const register = async (req, res) => {
 
         const user = await registerUser(req.body);
 
-        const accessToken = generateAccessToken(user);
-        const refreshToken = generateRefreshToken(user);
-
-        setAuthCookies(res, accessToken, refreshToken);
-
         return res.status(201).json({
             success: true,
             message: "User registered successfully",

@@ -25,7 +25,11 @@ const App = () => {
 
             <Route
                 path="/join/:code"
-                element={<JoinServer />}
+                element={
+                    <div className="public-invitation-layout">
+                        <JoinServer />
+                    </div>
+                }
             />
 
             <Route element={<ProtectedRoute />}>
